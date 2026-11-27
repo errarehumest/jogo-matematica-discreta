@@ -1,6 +1,8 @@
-﻿# Jogo de Matemática Discreta
+# Jogo de Matemática Discreta
 
 **O ARQUIVO NULO — Escape Room de Análise Combinatória**
+
+**Alunos:** Erik Siqueira Barbosa e Arthur Levinski Barbon — Ciência de Dados e IA
 
 🎮 **Jogue online:** https://errarehumest.github.io/jogo-matematica-discreta/
 
