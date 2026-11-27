@@ -1,0 +1,2827 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>O ARQUIVO NULO — Escape Room de Análise Combinatória</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fontes Misteriosas e Técnicas (Google Fonts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cinzel: ['Cinzel', 'serif'],
+            serif: ['Cormorant Garamond', 'Georgia', 'serif'],
+            mono: ['IBM Plex Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#050507',
+            charcoal: '#0b0b0f',
+            bone: '#e4e0d8',
+            ash: '#75726b',
+            ochre: '#b89b6a',
+            crimson: '#9e2a2b',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* =========================================================================
+       DIREÇÃO VISUAL: OBSCURO, MINIMALISTA, ARQUITETÔNICO E ZERO ARREDONDAMENTO
+       ========================================================================= */
+    :root {
+      --bg-obsidian: #050507;
+      --bg-charcoal: #0b0b0f;
+      --bone: #e4e0d8;
+      --ash: #75726b;
+      --line: rgba(228, 224, 216, 0.14);
+      --line-strong: rgba(228, 224, 216, 0.32);
+      --ochre: #b89b6a;
+      --ochre-dim: rgba(184, 155, 106, 0.25);
+      --crimson: #9e2a2b;
+      --crimson-dim: rgba(158, 42, 43, 0.25);
+    }
+
+    /* MANDATO: ZERO BORDAS ARREDONDADAS EM TODA A INTERFACE */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0 !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-obsidian);
+      color: var(--bone);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Canvas de Fórmulas Matemáticas ao Fundo */
+    #formulas-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Vinheta Cavernosa nas Bordas da Tela */
+    .vignette-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(5, 5, 7, 0) 28%, rgba(5, 5, 7, 0.72) 78%, rgba(3, 3, 5, 0.96) 100%);
+    }
+
+    /* Superfícies Arquitetônicas Minimalistas */
+    .arch-panel {
+      position: relative;
+      background-color: rgba(11, 11, 15, 0.88);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .arch-panel-solid {
+      position: relative;
+      background-color: var(--bg-charcoal);
+      border: 1px solid var(--line);
+    }
+
+    /* Marcadores de Canto Arquitetônicos (┌ ┐ └ ┘) */
+    .corner-marks {
+      position: relative;
+    }
+    .corner-marks::before,
+    .corner-marks::after {
+      content: '';
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+      border-color: var(--ochre);
+      opacity: 0.65;
+    }
+    .corner-marks::before {
+      top: -1px;
+      left: -1px;
+      border-top: 1px solid var(--ochre);
+      border-left: 1px solid var(--ochre);
+    }
+    .corner-marks::after {
+      bottom: -1px;
+      right: -1px;
+      border-bottom: 1px solid var(--ochre);
+      border-right: 1px solid var(--ochre);
+    }
+
+    /* Tipografia Misteriosa */
+    .font-title {
+      font-family: 'Cinzel', serif;
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+    }
+
+    .font-title-wide {
+      font-family: 'Cinzel', serif;
+      text-transform: uppercase;
+      letter-spacing: 0.28em;
+    }
+
+    .font-narrative {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    .font-tech {
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    /* Botões Minimalistas de 90 graus */
+    .btn-void {
+      background-color: transparent;
+      border: 1px solid var(--line-strong);
+      color: var(--bone);
+      font-family: 'IBM Plex Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      transition: border-color 0.25s ease, color 0.25s ease, background-color 0.25s ease;
+      cursor: pointer;
+    }
+    .btn-void:hover:not(:disabled) {
+      border-color: var(--ochre);
+      color: var(--ochre);
+      background-color: rgba(184, 155, 106, 0.06);
+    }
+    .btn-void:active:not(:disabled) {
+      background-color: rgba(184, 155, 106, 0.12);
+    }
+
+    .btn-ochre {
+      background-color: rgba(184, 155, 106, 0.1);
+      border: 1px solid var(--ochre);
+      color: var(--bone);
+      font-family: 'Cinzel', serif;
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      transition: background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+      cursor: pointer;
+    }
+    .btn-ochre:hover:not(:disabled) {
+      background-color: var(--ochre);
+      color: var(--bg-obsidian);
+      box-shadow: 0 0 24px rgba(184, 155, 106, 0.22);
+    }
+
+    .btn-crimson {
+      background-color: rgba(158, 42, 43, 0.14);
+      border: 1px solid var(--crimson);
+      color: var(--bone);
+      font-family: 'IBM Plex Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      cursor: pointer;
+    }
+    .btn-crimson:hover:not(:disabled) {
+      background-color: var(--crimson);
+      color: var(--bone);
+    }
+
+    /* Animações Sutis Arquitetônicas (SVG & Selos) */
+    @keyframes ochrePulse {
+      0%, 100% {
+        opacity: 0.55;
+        filter: drop-shadow(0 0 2px rgba(184, 155, 106, 0.25));
+      }
+      50% {
+        opacity: 1;
+        filter: drop-shadow(0 0 9px rgba(184, 155, 106, 0.65));
+      }
+    }
+
+    @keyframes pendulumSway {
+      0%, 100% { transform: rotate(-11deg); }
+      50% { transform: rotate(11deg); }
+    }
+
+    @keyframes subtleSway {
+      0%, 100% { transform: rotate(-4deg); }
+      50% { transform: rotate(4deg); }
+    }
+
+    @keyframes slowRotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes slowRotateReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    @keyframes breatheStroke {
+      0%, 100% { stroke-opacity: 0.22; }
+      50% { stroke-opacity: 0.55; }
+    }
+
+    @keyframes errorTremor {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-8px); }
+      36% { transform: translateX(7px); }
+      54% { transform: translateX(-5px); }
+      72% { transform: translateX(4px); }
+      88% { transform: translateX(-2px); }
+    }
+
+    @keyframes criticalPulse {
+      0%, 100% { color: #9e2a2b; opacity: 1; }
+      50% { color: #d65a5b; opacity: 0.72; }
+    }
+
+    .anim-ochre-pulse {
+      animation: ochrePulse 2.8s ease-in-out infinite;
+    }
+    .anim-pendulum {
+      transform-origin: 480px 38px;
+      animation: pendulumSway 5.4s ease-in-out infinite;
+    }
+    .anim-plumb {
+      transform-origin: 480px 44px;
+      animation: subtleSway 6.2s ease-in-out infinite;
+    }
+    .anim-rotate {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: slowRotate 42s linear infinite;
+    }
+    .anim-rotate-rev {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: slowRotateReverse 28s linear infinite;
+    }
+    .anim-breathe {
+      animation: breatheStroke 5s ease-in-out infinite;
+    }
+    .anim-tremor {
+      animation: errorTremor 0.42s ease both;
+    }
+    .timer-critical {
+      animation: criticalPulse 1.1s ease-in-out infinite;
+    }
+
+    /* Selos Interativos dentro do SVG */
+    .svg-seal {
+      transition: opacity 0.25s ease;
+    }
+    .svg-seal.state-active {
+      cursor: pointer;
+    }
+    .svg-seal.state-active:hover .seal-frame {
+      stroke-width: 2.2;
+      fill: rgba(184, 155, 106, 0.16);
+    }
+    .svg-seal.state-broken {
+      cursor: default;
+    }
+    .svg-seal.state-locked {
+      cursor: not-allowed;
+    }
+
+    /* Transição Cinematográfica de Monólito */
+    #chamber-transition {
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    #chamber-transition.active {
+      pointer-events: auto;
+      opacity: 1;
+    }
+    .monolith-top {
+      transform: translateY(-100%);
+      transition: transform 0.75s cubic-bezier(0.76, 0, 0.24, 1);
+    }
+    .monolith-bottom {
+      transform: translateY(100%);
+      transition: transform 0.75s cubic-bezier(0.76, 0, 0.24, 1);
+    }
+    #chamber-transition.shut .monolith-top,
+    #chamber-transition.shut .monolith-bottom {
+      transform: translateY(0%);
+    }
+
+    /* Scrollbar Minimalista Sem Arredondamento */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #050507;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(228, 224, 216, 0.22);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--ochre);
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col selection:bg-ochre/30 selection:text-bone">
+  <!-- Fundo Animado: Fórmulas Combinatórias Flutuantes -->
+  <canvas id="formulas-canvas" aria-hidden="true"></canvas>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+
+  <!-- =========================================================================
+       TRANSIÇÃO CINEMATOGRÁFICA DE MONÓLITO ENTRE CÂMARAS
+       ========================================================================= -->
+  <div id="chamber-transition" class="fixed inset-0 z-[90] flex items-center justify-center overflow-hidden">
+    <div class="monolith-top absolute top-0 left-0 right-0 h-1/2 bg-[#050507] border-b border-[rgba(228,224,216,0.18)] flex items-end justify-center pb-4">
+      <span class="font-tech text-[10px] tracking-[0.35em] text-ash uppercase">COMPORTA MONOLÍTICA // DESCENDENDO</span>
+    </div>
+    <div class="monolith-bottom absolute bottom-0 left-0 right-0 h-1/2 bg-[#050507] border-t border-[rgba(228,224,216,0.18)] flex items-start justify-center pt-4">
+      <span class="font-tech text-[10px] tracking-[0.35em] text-ash uppercase">SILÊNCIO ESTRUTURAL</span>
+    </div>
+    <div id="transition-card" class="relative z-10 arch-panel-solid corner-marks px-8 py-7 max-w-lg w-[90%] text-center opacity-0 transition-opacity duration-500">
+      <div id="transition-roman" class="font-tech text-[11px] tracking-[0.3em] text-ochre uppercase mb-2">
+        CÂMARA I TRANSPOSTA
+      </div>
+      <h2 id="transition-title" class="font-title text-xl sm:text-2xl text-bone mb-3">
+        A GALERIA DOS ESPELHOS
+      </h2>
+      <div class="w-16 h-px bg-ochre/60 mx-auto mb-3"></div>
+      <p id="transition-whisper" class="font-narrative italic text-base sm:text-lg text-ash">
+        "O que se repete oculta o que distingue."
+      </p>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       HUD SUPERIOR MINIMALISTA (VISÍVEL NA TRAVESSIA)
+       ========================================================================= -->
+  <header id="game-hud" class="hidden sticky top-0 z-40 w-full bg-[#050507]/95 border-b border-[rgba(228,224,216,0.14)] backdrop-blur-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Câmara Atual & Selos -->
+      <div class="flex items-center gap-3 sm:gap-5 min-w-0">
+        <div class="border border-ochre/60 px-2.5 py-1 bg-ochre/5 shrink-0">
+          <span id="hud-chamber-roman" class="font-title text-xs sm:text-sm text-ochre tracking-[0.2em]">CÂMARA I</span>
+        </div>
+        <div class="min-w-0">
+          <div id="hud-chamber-name" class="font-title text-xs sm:text-sm text-bone truncate">
+            O PÓRTICO DE FERRO
+          </div>
+          <div class="font-tech text-[11px] text-ash flex flex-wrap items-center gap-2 mt-0.5">
+            <span id="hud-chamber-seals">SELOS DA CÂMARA: 0/1</span>
+            <span class="opacity-40">|</span>
+            <span id="hud-total-seals" class="text-bone">TOTAL: 0/12</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Métricas Centrais: Erros & Cronômetro -->
+      <div class="flex items-center gap-3 sm:gap-5 ml-auto">
+        <!-- Erros (5 traços verticais) -->
+        <div class="flex items-center gap-2.5 border border-[rgba(228,224,216,0.14)] px-2.5 py-1.5 bg-[#0b0b0f]" title="Limite máximo de 5 erros">
+          <span class="font-tech text-[10px] tracking-[0.16em] text-ash uppercase hidden sm:inline">ERROS</span>
+          <div id="hud-error-bars" class="flex items-center gap-1">
+            <!-- 5 marcas geradas via JS -->
+          </div>
+          <span id="hud-errors-count" class="font-tech text-xs text-bone">0/5</span>
+        </div>
+
+        <!-- Cronômetro Regressivo -->
+        <div class="flex items-center gap-2 border border-[rgba(228,224,216,0.14)] px-3 py-1.5 bg-[#0b0b0f]">
+          <span class="font-tech text-[10px] tracking-[0.16em] text-ash hidden sm:inline">TEMPO</span>
+          <span id="hud-timer" class="font-tech text-sm sm:text-base font-medium tracking-[0.12em] text-bone">15:00</span>
+        </div>
+
+        <!-- Controles Minimalistas -->
+        <div class="flex items-center gap-1">
+          <button id="btn-hud-bgm" type="button" class="btn-void px-2 sm:px-2.5 py-1.5 text-[10px] sm:text-[11px]" title="Alternar música sombria">
+            MÚSICA: ON
+          </button>
+          <button id="btn-hud-sfx" type="button" class="btn-void px-2 sm:px-2.5 py-1.5 text-[10px] sm:text-[11px]" title="Alternar efeitos sonoros">
+            SFX: ON
+          </button>
+          <button id="btn-hud-bank" type="button" class="btn-void px-2 sm:px-2.5 py-1.5 text-[10px] sm:text-[11px] hidden md:inline-block" title="Consultar Banco de Questões">
+            BANCO
+          </button>
+          <button id="btn-hud-restart" type="button" class="btn-void px-2 sm:px-2.5 py-1.5 text-[10px] sm:text-[11px]" title="Reiniciar ou Menu">
+            REINICIAR
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Linha Fina de Progresso Total (1px / 2px) -->
+    <div class="w-full h-[2px] bg-[rgba(228,224,216,0.08)]">
+      <div id="hud-progress-line" class="h-full bg-ochre transition-all duration-700" style="width: 0%;"></div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       CONTEÚDO PRINCIPAL
+       ========================================================================= -->
+  <main class="relative z-10 flex-1 flex flex-col">
+
+    <!-- 1. TELA INICIAL -->
+    <section id="screen-title" class="flex-1 flex items-center justify-center px-4 py-10 sm:py-16">
+      <div class="max-w-4xl w-full space-y-6">
+        <!-- Controles de Áudio no Topo da Tela Inicial -->
+        <div class="flex items-center justify-between border-b border-[rgba(228,224,216,0.14)] pb-3">
+          <span class="font-tech text-[10px] sm:text-[11px] tracking-[0.26em] text-ash uppercase">
+            REGISTRO ∅ // CONTENÇÃO COMBINATÓRIA
+          </span>
+          <div class="flex items-center gap-2">
+            <button id="btn-title-bgm" type="button" class="btn-void px-2.5 py-1 text-[10px]">MÚSICA: ON</button>
+            <button id="btn-title-sfx" type="button" class="btn-void px-2.5 py-1 text-[10px]">SFX: ON</button>
+          </div>
+        </div>
+
+        <!-- Painel Monumental Principal -->
+        <div class="arch-panel corner-marks p-6 sm:p-12">
+          <div class="text-center space-y-4 mb-9">
+            <div class="font-tech text-[11px] tracking-[0.34em] text-ochre uppercase">
+              ESCAPE ROOM DE ANÁLISE COMBINATÓRIA
+            </div>
+            <h1 class="font-title-wide text-3xl sm:text-5xl md:text-6xl font-normal text-bone leading-tight">
+              O ARQUIVO NULO
+            </h1>
+            <div class="flex items-center justify-center gap-4 pt-1">
+              <span class="w-12 sm:w-20 h-px bg-[rgba(228,224,216,0.22)]"></span>
+              <span class="font-tech text-xs text-ochre">∅</span>
+              <span class="w-12 sm:w-20 h-px bg-[rgba(228,224,216,0.22)]"></span>
+            </div>
+            <p class="font-narrative italic text-lg sm:text-xl text-bone/85 max-w-2xl mx-auto leading-relaxed pt-2">
+              "Sob cinco câmaras de pedra e silêncio jaz o Arquivo Nulo. Nenhum muro cede à força; apenas a contagem exata das possibilidades desfaz seus doze selos antes que o tempo — ou a razão — se extinga."
+            </p>
+          </div>
+
+          <!-- Parâmetros da Travessia -->
+          <div class="grid grid-cols-3 border border-[rgba(228,224,216,0.14)] divide-x divide-[rgba(228,224,216,0.14)] mb-8 bg-[#050507]/60">
+            <div class="p-3 sm:p-4 text-center">
+              <div class="font-tech text-[10px] tracking-[0.2em] text-ash uppercase">SELOS</div>
+              <div class="font-title text-lg sm:text-2xl text-bone mt-1">XII</div>
+              <div class="font-tech text-[10px] text-ash mt-0.5">12 ACERTOS</div>
+            </div>
+            <div class="p-3 sm:p-4 text-center">
+              <div class="font-tech text-[10px] tracking-[0.2em] text-ash uppercase">PRAZO</div>
+              <div class="font-tech text-lg sm:text-2xl text-ochre mt-1">15:00</div>
+              <div class="font-tech text-[10px] text-ash mt-0.5">LIMITE ABSOLUTO</div>
+            </div>
+            <div class="p-3 sm:p-4 text-center">
+              <div class="font-tech text-[10px] tracking-[0.2em] text-ash uppercase">RUPTURAS</div>
+              <div class="font-title text-lg sm:text-2xl text-crimson mt-1">V</div>
+              <div class="font-tech text-[10px] text-ash mt-0.5">MÁX. 5 ERROS</div>
+            </div>
+          </div>
+
+          <!-- Tabela Minimalista das 5 Câmaras -->
+          <div class="overflow-x-auto mb-9 border border-[rgba(228,224,216,0.14)]">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[rgba(228,224,216,0.14)] bg-[#050507]/80 font-tech text-[10px] tracking-[0.2em] text-ash uppercase">
+                  <th class="py-2.5 px-3 sm:px-4">FASE / CÂMARA</th>
+                  <th class="py-2.5 px-3 sm:px-4">NÍVEL</th>
+                  <th class="py-2.5 px-3 sm:px-4 text-center">ACERTOS</th>
+                  <th class="py-2.5 px-3 sm:px-4 text-center">BANCO</th>
+                </tr>
+              </thead>
+              <tbody id="title-phases-tbody" class="divide-y divide-[rgba(228,224,216,0.1)] font-tech text-xs">
+                <!-- Preenchido via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Ações Principais -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+            <button id="btn-start-game" type="button" class="btn-ochre px-8 py-4 text-xs sm:text-sm font-semibold">
+              INICIAR TRAVESSIA
+            </button>
+            <button id="btn-open-bank-title" type="button" class="btn-void px-7 py-4 text-xs">
+              CONSULTAR BANCO (50)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. TELA DE JOGO (CÂMARA ATIVA) -->
+    <section id="screen-game" class="hidden flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-7 flex flex-col gap-5">
+      <!-- Cabeçalho Narrativo da Câmara -->
+      <div class="arch-panel corner-marks p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span id="room-level-tag" class="font-tech text-[10px] tracking-[0.22em] text-ochre border border-ochre/50 px-2 py-0.5 uppercase">
+              NÍVEL FÁCIL
+            </span>
+            <span id="room-topic-tag" class="font-tech text-[11px] text-ash uppercase tracking-[0.12em]">
+              PFC e Permutação Simples
+            </span>
+          </div>
+          <p id="room-narrative" class="font-narrative italic text-base sm:text-lg text-bone/90 leading-snug">
+            Narrativa da câmara...
+          </p>
+        </div>
+        <div class="shrink-0 flex md:flex-col items-center md:items-end justify-between gap-1 border-t md:border-t-0 md:border-l border-[rgba(228,224,216,0.14)] pt-3 md:pt-0 md:pl-5">
+          <span class="font-tech text-[10px] tracking-[0.2em] text-ash uppercase">SELOS QUEBRADOS</span>
+          <span id="room-progress-big" class="font-title text-xl sm:text-2xl text-ochre">0 / 1</span>
+        </div>
+      </div>
+
+      <!-- Palco Arquitetônico Interativo (SVG) -->
+      <div class="arch-panel corner-marks overflow-hidden">
+        <!-- Barra Superior do Diagrama -->
+        <div class="flex items-center justify-between px-4 py-2 border-b border-[rgba(228,224,216,0.14)] bg-[#050507]/85 font-tech text-[10px] tracking-[0.22em] text-ash uppercase">
+          <span id="scene-diagram-code">PLANTA I // O PÓRTICO DE FERRO</span>
+          <span id="scene-status-whisper" class="text-ochre">SELECIONE O SELO ATIVO</span>
+        </div>
+
+        <!-- Container SVG Fluido -->
+        <div id="scene-svg-wrap" class="relative w-full aspect-[16/10] sm:aspect-[16/9] min-h-[260px] max-h-[540px] bg-[#050507] select-none overflow-hidden">
+          <!-- SVG da Câmara inserido dinamicamente -->
+        </div>
+
+        <!-- Barra de Acesso Rápido aos Mecanismos/Selos (Mobile & Acessibilidade) -->
+        <div class="border-t border-[rgba(228,224,216,0.14)] bg-[#07070b] p-3 sm:p-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+            <span class="font-tech text-[10px] tracking-[0.22em] text-ash uppercase">
+              MECANISMOS DA CÂMARA
+            </span>
+            <span id="seal-hint-message" class="font-narrative italic text-sm text-ash">
+              Toque em um selo dourado no diagrama ou abaixo para iniciar o enigma.
+            </span>
+          </div>
+          <div id="quick-seals-bar" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <!-- Botões gerados via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Indicador Linear das 5 Câmaras -->
+      <div id="chambers-stepper" class="grid grid-cols-5 border border-[rgba(228,224,216,0.14)] divide-x divide-[rgba(228,224,216,0.14)] bg-[#07070b]">
+        <!-- Renderizado via JS -->
+      </div>
+    </section>
+
+    <!-- 3. TELA DE VITÓRIA -->
+    <section id="screen-victory" class="hidden flex-1 flex items-center justify-center px-4 py-12">
+      <div class="arch-panel corner-marks max-w-2xl w-full p-7 sm:p-12 text-center space-y-6">
+        <div class="font-tech text-[11px] tracking-[0.32em] text-ochre uppercase">
+          TODOS OS DOZE SELOS DESFEITOS // TRAVESSIA CONCLUÍDA
+        </div>
+        <h2 class="font-title-wide text-3xl sm:text-4xl text-bone">
+          O ARQUIVO SE ABRE
+        </h2>
+        <div class="w-24 h-px bg-ochre/60 mx-auto"></div>
+        <p class="font-narrative italic text-lg sm:text-xl text-bone/85 leading-relaxed max-w-lg mx-auto">
+          "O último monólito recua em silêncio. Do escuro absoluto emerge o ar frio da superfície: cada permutação, arranjo e restrição encontrou seu lugar exato."
+        </p>
+
+        <!-- Estatísticas Finais -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 border border-[rgba(228,224,216,0.14)] divide-y sm:divide-y-0 sm:divide-x divide-[rgba(228,224,216,0.14)] bg-[#050507]/70">
+          <div class="p-4">
+            <div class="font-tech text-[10px] tracking-[0.18em] text-ash uppercase">SELOS</div>
+            <div class="font-tech text-lg text-ochre mt-1">12 / 12</div>
+          </div>
+          <div class="p-4">
+            <div class="font-tech text-[10px] tracking-[0.18em] text-ash uppercase">TEMPO GASTO</div>
+            <div id="vic-time-spent" class="font-tech text-lg text-bone mt-1">00:00</div>
+          </div>
+          <div class="p-4">
+            <div class="font-tech text-[10px] tracking-[0.18em] text-ash uppercase">ERROS</div>
+            <div id="vic-errors" class="font-tech text-lg text-bone mt-1">0 / 5</div>
+          </div>
+          <div class="p-4">
+            <div class="font-tech text-[10px] tracking-[0.18em] text-ash uppercase">PRECISÃO</div>
+            <div id="vic-accuracy" class="font-tech text-lg text-bone mt-1">100%</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
+          <button id="btn-victory-restart" type="button" class="btn-ochre px-7 py-3.5 text-xs font-semibold">
+            NOVA TRAVESSIA
+          </button>
+          <button id="btn-victory-bank" type="button" class="btn-void px-6 py-3.5 text-xs">
+            CONSULTAR BANCO (50)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. TELA DE DERROTA -->
+    <section id="screen-defeat" class="hidden flex-1 flex items-center justify-center px-4 py-12">
+      <div class="arch-panel corner-marks max-w-2xl w-full p-7 sm:p-12 text-center space-y-6 border-crimson/60">
+        <div id="defeat-code" class="font-tech text-[11px] tracking-[0.3em] text-crimson uppercase">
+          CONTENÇÃO PERPÉTUA // TRAVESSIA INTERROMPIDA
+        </div>
+        <h2 class="font-title-wide text-3xl sm:text-4xl text-bone">
+          SELADO NO ESCURO
+        </h2>
+        <div class="w-24 h-px bg-crimson/70 mx-auto"></div>
+        <p id="defeat-narrative" class="font-narrative italic text-lg sm:text-xl text-bone/80 leading-relaxed max-w-lg mx-auto">
+          "As paredes de pedra fecham-se sem ruído. O Arquivo Nulo conserva seus segredos por mais um ciclo."
+        </p>
+
+        <!-- Estatísticas Finais -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 border border-[rgba(228,224,216,0.14)] divide-y sm:divide-y-0 sm:divide-x divide-[rgba(228,224,216,0.14)] bg-[#050507]/70">
+          <div class="p-4">
+            <div class="font-tech text-[10px] tracking-[0.18em] text-ash uppercase">CÂMARA</div>
+            <div id="def-chamber" class="font-title text-base text-bone mt-1">I / V</div>
+          </div>
+          <div class="p-4">
+            <div class="font-tech text-[10px] tracking-[0.18em] text-ash uppercase">SELOS</div>
+            <div id="def-seals" class="font-tech text-lg text-ochre mt-1">0 / 12</div>
+          </div>
+          <div class="p-4">
+            <div class="font-tech text-[10px] tracking-[0.18em] text-ash uppercase">TEMPO GASTO</div>
+            <div id="def-time-spent" class="font-tech text-lg text-bone mt-1">00:00</div>
+          </div>
+          <div class="p-4">
+            <div class="font-tech text-[10px] tracking-[0.18em] text-ash uppercase">TAXA ACERTO</div>
+            <div id="def-accuracy" class="font-tech text-lg text-crimson mt-1">0%</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
+          <button id="btn-defeat-restart" type="button" class="btn-crimson px-7 py-3.5 text-xs font-semibold">
+            TENTAR NOVAMENTE
+          </button>
+          <button id="btn-defeat-bank" type="button" class="btn-void px-6 py-3.5 text-xs">
+            REVISAR RESOLUÇÕES (50)
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================================
+       MODAL: ENIGMA DO SELO
+       ========================================================================= -->
+  <div id="modal-enigma" class="hidden fixed inset-0 z-50 bg-[#050507]/90 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div id="enigma-box" class="arch-panel-solid corner-marks max-w-2xl w-full p-5 sm:p-8 my-auto border border-[rgba(228,224,216,0.22)]">
+      <!-- Cabeçalho do Enigma -->
+      <div class="flex items-start justify-between gap-4 pb-4 border-b border-[rgba(228,224,216,0.14)]">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2 font-tech text-[10px] tracking-[0.22em] uppercase">
+            <span id="enigma-chamber-tag" class="text-ochre">CÂMARA I // FÁCIL</span>
+            <span class="text-ash">•</span>
+            <span id="enigma-topic-tag" class="text-ash">PFC e Permutação Simples</span>
+          </div>
+          <h3 id="enigma-seal-title" class="font-title text-base sm:text-lg text-bone">
+            FECHADURA DO PÓRTICO
+          </h3>
+        </div>
+        <button id="btn-close-enigma" type="button" class="btn-void px-2.5 py-1 text-xs" title="Fechar (Esc)">
+          ✕
+        </button>
+      </div>
+
+      <!-- Enunciado -->
+      <div class="py-6">
+        <div class="flex items-center justify-between font-tech text-[10px] tracking-[0.2em] text-ash uppercase mb-3">
+          <span id="enigma-id">INSCRIÇÃO #01</span>
+          <span class="hidden sm:inline">TECLAS [1–4] PARA RESPONDER</span>
+        </div>
+        <p id="enigma-question" class="font-narrative text-xl sm:text-2xl text-bone leading-relaxed">
+          Enunciado da questão...
+        </p>
+      </div>
+
+      <!-- 4 Alternativas -->
+      <div id="enigma-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <!-- Botões gerados via JS -->
+      </div>
+
+      <!-- Feedback + Resolução Passo a Passo -->
+      <div id="enigma-feedback" class="hidden mt-6 p-4 sm:p-5 border">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h4 id="enigma-feedback-title" class="font-title text-xs sm:text-sm tracking-[0.2em]"></h4>
+          <span id="enigma-feedback-tag" class="font-tech text-[10px] uppercase tracking-[0.18em]"></span>
+        </div>
+        <div class="font-tech text-[10px] tracking-[0.2em] text-ash uppercase mt-3 mb-1">
+          RESOLUÇÃO VERIFICADA:
+        </div>
+        <p id="enigma-resolution" class="font-narrative text-base sm:text-lg text-bone/90 leading-relaxed mb-5"></p>
+        <div class="flex justify-end">
+          <button id="btn-enigma-continue" type="button" class="btn-ochre px-6 py-2.5 text-xs">
+            PROSSEGUIR
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: BANCO DE QUESTÕES (50) + EXPORTAÇÃO MARKDOWN
+       ========================================================================= -->
+  <div id="modal-bank" class="hidden fixed inset-0 z-[70] bg-[#050507]/92 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="arch-panel-solid corner-marks max-w-5xl w-full max-h-[90vh] flex flex-col border border-[rgba(228,224,216,0.22)]">
+      <!-- Topo -->
+      <div class="p-4 sm:p-6 border-b border-[rgba(228,224,216,0.14)] flex flex-wrap items-center justify-between gap-3 bg-[#050507]">
+        <div>
+          <h2 class="font-title text-lg sm:text-xl text-bone">
+            ARQUIVO COMPLETO DE ENIGMAS
+          </h2>
+          <p class="font-tech text-[11px] text-ash mt-1">
+            50 QUESTÕES VERIFICADAS DE ANÁLISE COMBINATÓRIA // CÂMARAS I–V
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-export-md" type="button" class="btn-ochre px-4 py-2 text-[11px]">
+            BAIXAR MARKDOWN (.MD)
+          </button>
+          <button id="btn-close-bank" type="button" class="btn-void px-3 py-2 text-xs">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Filtros e Busca -->
+      <div class="px-4 sm:px-6 py-3 border-b border-[rgba(228,224,216,0.14)] bg-[#08080c] flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div id="bank-tabs" class="flex flex-wrap gap-1.5">
+          <!-- Abas geradas via JS -->
+        </div>
+        <div class="w-full md:w-72">
+          <input id="bank-search" type="text" placeholder="FILTRAR POR PALAVRA-CHAVE..."
+            class="w-full px-3 py-2 bg-[#050507] border border-[rgba(228,224,216,0.2)] focus:border-ochre focus:outline-none font-tech text-xs text-bone placeholder:text-ash/70" />
+        </div>
+      </div>
+
+      <!-- Lista de Questões -->
+      <div id="bank-list" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+        <!-- Renderizado via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: CONFIRMAÇÃO DE REINÍCIO / MENU (SEM ALERT/CONFIRM)
+       ========================================================================= -->
+  <div id="modal-restart" class="hidden fixed inset-0 z-[75] bg-[#050507]/88 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="arch-panel-solid corner-marks max-w-md w-full p-6 sm:p-8 text-center space-y-5 border border-[rgba(228,224,216,0.22)]">
+      <div class="font-tech text-[10px] tracking-[0.28em] text-ochre uppercase">INTERROMPER REGISTRO</div>
+      <h3 class="font-title text-lg text-bone">REINICIAR TRAVESSIA?</h3>
+      <p class="font-narrative italic text-lg text-ash leading-relaxed">
+        Todo o progresso atual será apagado e os 50 enigmas serão embaralhados novamente desde a Câmara I.
+      </p>
+      <div class="flex flex-col gap-2 pt-2">
+        <button id="btn-confirm-restart" type="button" class="btn-ochre w-full py-3 text-xs">
+          INICIAR NOVA PARTIDA
+        </button>
+        <button id="btn-restart-bank" type="button" class="btn-void w-full py-2.5 text-xs">
+          CONSULTAR BANCO (50)
+        </button>
+        <button id="btn-restart-title" type="button" class="btn-void w-full py-2.5 text-xs">
+          VOLTAR À TELA INICIAL
+        </button>
+        <button id="btn-cancel-restart" type="button" class="btn-void w-full py-2.5 text-xs text-ash">
+          CONTINUAR NA CÂMARA
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MOTOR DO JOGO — JAVASCRIPT PURO AUTOCONTIDO
+       ========================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =======================================================================
+         1. BANCO VERIFICADO DE 50 QUESTÕES & CONFIGURAÇÃO DAS 5 CÂMARAS
+         ======================================================================= */
+      const CHAMBERS = [
+        {
+          id: 1,
+          roman: 'I',
+          name: 'O Pórtico de Ferro',
+          level: 'Fácil',
+          required: 1,
+          topic: 'PFC e Permutação Simples',
+          whisper: '“Toda passagem começa por multiplicar as escolhas que o escuro oferece.”',
+          narrative: 'Um monólito de ferro maciço veda a entrada do Arquivo Nulo. Um único selo geométrico aguarda a contagem exata para ceder.',
+          seals: [
+            { id: 'c1-s1', name: 'Fechadura do Pórtico', code: 'SELO I·A' }
+          ],
+          questions: [
+            {
+              num: 1,
+              enunciado: 'Um cadeado possui 3 discos independentes: o primeiro com 4 símbolos, o segundo com 3 e o terceiro com 5. Quantas senhas distintas podem ser formadas?',
+              correta: '60',
+              distratores: ['12', '36', '120'],
+              resolucao: 'Pelo Princípio Fundamental da Contagem (PFC), multiplicam-se as escolhas independentes: 4 × 3 × 5 = 60.'
+            },
+            {
+              num: 2,
+              enunciado: 'Para ir da Câmara A à Câmara B há 4 corredores, e de B até C há 6 escadas. Quantos trajetos diferentes existem de A até C passando por B?',
+              correta: '24',
+              distratores: ['10', '16', '48'],
+              resolucao: 'Pelo PFC: 4 × 6 = 24 trajetos distintos.'
+            },
+            {
+              num: 3,
+              enunciado: 'De quantas maneiras distintas 4 chaves diferentes podem ser dispostas em fila sobre um altar de pedra?',
+              correta: '24',
+              distratores: ['12', '16', '64'],
+              resolucao: 'Permutação simples de 4 elementos: P₄ = 4! = 4 × 3 × 2 × 1 = 24.'
+            },
+            {
+              num: 4,
+              enunciado: 'Quantos códigos de 3 algarismos distintos podem ser formados usando apenas os dígitos {1, 2, 3, 4, 5}?',
+              correta: '60',
+              distratores: ['15', '120', '125'],
+              resolucao: '5 opções para o 1º dígito, 4 para o 2º e 3 para o 3º: 5 × 4 × 3 = 60.'
+            },
+            {
+              num: 5,
+              enunciado: 'Um painel possui 5 interruptores independentes, cada um com 2 estados (ligado ou desligado). Quantas configurações distintas existem?',
+              correta: '32',
+              distratores: ['10', '16', '64'],
+              resolucao: 'Pelo PFC, cada interruptor tem 2 opções: 2⁵ = 32 configurações.'
+            },
+            {
+              num: 6,
+              enunciado: 'Quantos anagramas (com ou sem sentido) possui a palavra PORTA?',
+              correta: '120',
+              distratores: ['25', '60', '240'],
+              resolucao: 'São 5 letras distintas: P₅ = 5! = 120 anagramas.'
+            },
+            {
+              num: 7,
+              enunciado: 'Um infiltrado escolhe 1 manto entre 3, 1 máscara entre 4 e 1 par de luvas entre 2. Quantos conjuntos completos diferentes pode montar?',
+              correta: '24',
+              distratores: ['9', '18', '48'],
+              resolucao: 'Pelo PFC: 3 × 4 × 2 = 24 conjuntos.'
+            },
+            {
+              num: 8,
+              enunciado: 'Um selo de acesso tem 1 vogal escolhida entre {A, E, I, O, U} seguida de 1 dígito de 0 a 9. Quantos selos distintos existem?',
+              correta: '50',
+              distratores: ['15', '45', '55'],
+              resolucao: '5 vogais × 10 dígitos = 50 selos distintos.'
+            },
+            {
+              num: 9,
+              enunciado: 'Um mecanismo exige que 6 fusíveis distintos sejam removidos em uma ordem específica. Quantas sequências possíveis existem?',
+              correta: '720',
+              distratores: ['120', '360', '1440'],
+              resolucao: 'Permutação simples de 6 elementos: P₆ = 6! = 720.'
+            },
+            {
+              num: 10,
+              enunciado: 'Quantos números pares de 2 algarismos podem ser formados com os dígitos {1, 2, 3, 4}, podendo repetir algarismos?',
+              correta: '8',
+              distratores: ['6', '12', '16'],
+              resolucao: '1º dígito: 4 opções; 2º dígito (par: 2 ou 4): 2 opções. Total: 4 × 2 = 8.'
+            }
+          ]
+        },
+        {
+          id: 2,
+          roman: 'II',
+          name: 'A Galeria dos Espelhos',
+          level: 'Básico',
+          required: 2,
+          topic: 'Permutação com Repetição, Arranjo e Combinação Simples',
+          whisper: '“Espelhos duplicam formas, mas a ordem revela quando um reflexo difere de outro.”',
+          narrative: 'Dois monolitos espelhados refletem o corredor ao infinito. Quebre ambos os selos distinguindo quando a ordem importa e quando elementos se repetem.',
+          seals: [
+            { id: 'c2-s1', name: 'Espelho da Esquerda', code: 'SELO II·A' },
+            { id: 'c2-s2', name: 'Espelho da Direita', code: 'SELO II·B' }
+          ],
+          questions: [
+            {
+              num: 11,
+              enunciado: 'Quantos anagramas distintos possui a palavra SALA?',
+              correta: '12',
+              distratores: ['6', '16', '24'],
+              resolucao: 'Permutação com repetição (4 letras, com 2 \'A\'s): 4! / 2! = 24 / 2 = 12.'
+            },
+            {
+              num: 12,
+              enunciado: 'Quantos anagramas distintos podem ser formados com as letras da palavra TORRE?',
+              correta: '60',
+              distratores: ['30', '100', '120'],
+              resolucao: 'Permutação com repetição (5 letras, com 2 \'R\'s): 5! / 2! = 120 / 2 = 60.'
+            },
+            {
+              num: 13,
+              enunciado: 'Entre 6 símbolos gravados na parede, deve-se ativar 3 em ordem específica (sem repetição). Quantas sequências existem?',
+              correta: '120',
+              distratores: ['20', '60', '216'],
+              resolucao: 'Arranjo simples A(6,3) = 6 × 5 × 4 = 120.'
+            },
+            {
+              num: 14,
+              enunciado: 'Entre 7 guardiões, quantas duplas distintas podem ser formadas para vigiar um corredor (sem hierarquia)?',
+              correta: '21',
+              distratores: ['14', '42', '49'],
+              resolucao: 'Combinação simples C(7,2) = (7 × 6) / 2! = 21.'
+            },
+            {
+              num: 15,
+              enunciado: 'Um cofre contém 6 relíquias diferentes e só permite retirar 3 de uma vez. Quantos grupos de 3 relíquias podem ser escolhidos?',
+              correta: '20',
+              distratores: ['18', '60', '120'],
+              resolucao: 'Combinação simples C(6,3) = (6 × 5 × 4) / 3! = 20.'
+            },
+            {
+              num: 16,
+              enunciado: 'Em um conselho de 5 membros, deve-se escolher um Líder e um Escriba (pessoas diferentes). De quantas formas isso pode ser feito?',
+              correta: '20',
+              distratores: ['10', '25', '30'],
+              resolucao: 'Como a ordem importa (cargos distintos), usamos Arranjo: A(5,2) = 5 × 4 = 20.'
+            },
+            {
+              num: 17,
+              enunciado: 'Quantas sequências distintas de 6 bits contêm exatamente dois dígitos 1 e quatro dígitos 0?',
+              correta: '15',
+              distratores: ['12', '20', '30'],
+              resolucao: 'Permutação com repetição: 6! / (2! × 4!) = 720 / 48 = 15.'
+            },
+            {
+              num: 18,
+              enunciado: 'Quantos anagramas distintos possui a palavra ARARA?',
+              correta: '10',
+              distratores: ['20', '30', '60'],
+              resolucao: '5 letras, sendo 3 \'A\'s e 2 \'R\'s: 5! / (3! × 2!) = 120 / 12 = 10.'
+            },
+            {
+              num: 19,
+              enunciado: 'Em uma câmara há 8 frascos distintos. De quantas maneiras pode-se selecionar um conjunto de 4 frascos para análise?',
+              correta: '70',
+              distratores: ['32', '56', '140'],
+              resolucao: 'Combinação simples C(8,4) = (8 × 7 × 6 × 5) / 24 = 70.'
+            },
+            {
+              num: 20,
+              enunciado: 'Com as 5 letras {A, B, C, D, E}, quantas senhas de 4 letras distintas podem ser criadas?',
+              correta: '120',
+              distratores: ['20', '60', '625'],
+              resolucao: 'Arranjo simples A(5,4) = 5 × 4 × 3 × 2 = 120.'
+            }
+          ]
+        },
+        {
+          id: 3,
+          roman: 'III',
+          name: 'O Labirinto de Pedra',
+          level: 'Intermediário',
+          required: 2,
+          topic: 'Restrições em Permutações, Algarismos e Combinações Compostas',
+          whisper: '“Nem todo caminho permitido conduz adiante; comece sempre pela restrição mais severa.”',
+          narrative: 'A planta ortogonal do labirinto impõe fronteiras rígidas. Desative os dois altares sob o retículo de pedra respeitando cada condição imposta.',
+          seals: [
+            { id: 'c3-s1', name: 'Altar Ocidental', code: 'SELO III·A' },
+            { id: 'c3-s2', name: 'Altar Oriental', code: 'SELO III·B' }
+          ],
+          questions: [
+            {
+              num: 21,
+              enunciado: 'Quantos anagramas da palavra CRIPTA começam por vogal?',
+              correta: '240',
+              distratores: ['120', '360', '480'],
+              resolucao: 'Há 2 vogais (I, A) para a 1ª posição; as outras 5 letras distintas permutam em 5! = 120 formas. Total: 2 × 120 = 240.'
+            },
+            {
+              num: 22,
+              enunciado: 'Usando os algarismos {1, 2, 3, 4, 5, 6}, quantos números de 3 algarismos distintos são maiores que 400?',
+              correta: '60',
+              distratores: ['48', '72', '120'],
+              resolucao: '1º dígito ∈ {4, 5, 6} (3 opções); 2º dígito: 5 opções; 3º dígito: 4 opções. Total: 3 × 5 × 4 = 60.'
+            },
+            {
+              num: 23,
+              enunciado: 'Um grupo possui 5 físicos e 4 matemáticos. Quantas comissões de 2 físicos e 2 matemáticos podem ser formadas?',
+              correta: '60',
+              distratores: ['16', '40', '120'],
+              resolucao: 'C(5,2) × C(4,2) = 10 × 6 = 60 comissões.'
+            },
+            {
+              num: 24,
+              enunciado: 'De quantas maneiras 5 manuscritos distintos podem ser alinhados em uma estante de modo que 2 volumes raros fiquem sempre juntos?',
+              correta: '48',
+              distratores: ['24', '72', '96'],
+              resolucao: 'Tratando os 2 raros como 1 bloco, permutamos 4 elementos (4! = 24) e multiplicamos pela ordem interna do bloco (2! = 2): 24 × 2 = 48.'
+            },
+            {
+              num: 25,
+              enunciado: 'Quantos anagramas da palavra ENIGMA têm as letras E e A ocupando as duas extremidades (em qualquer ordem)?',
+              correta: '48',
+              distratores: ['24', '96', '120'],
+              resolucao: '2! = 2 formas de dispor E e A nas pontas, vezes 4! = 24 permutações das 4 letras centrais (N, I, G, M): 2 × 24 = 48.'
+            },
+            {
+              num: 26,
+              enunciado: 'Com os dígitos {1, 2, 3, 4, 5}, quantos números ímpares de 3 algarismos distintos podem ser formados?',
+              correta: '36',
+              distratores: ['24', '45', '60'],
+              resolucao: 'Começamos pela restrição: último dígito ∈ {1, 3, 5} (3 opções); 1º dígito: 4 opções; 2º dígito: 3 opções. Total: 3 × 4 × 3 = 36.'
+            },
+            {
+              num: 27,
+              enunciado: 'Quantos anagramas da palavra CAVERNA começam com a letra C?',
+              correta: '360',
+              distratores: ['180', '720', '1260'],
+              resolucao: 'Fixando C na 1ª posição, restam 6 letras (A, V, E, R, N, A) com dois \'A\'s: 6! / 2! = 720 / 2 = 360.'
+            },
+            {
+              num: 28,
+              enunciado: 'Entre 7 chaves numeradas de 1 a 7, quantos grupos de 3 chaves contêm obrigatoriamente a chave número 1?',
+              correta: '15',
+              distratores: ['21', '30', '35'],
+              resolucao: 'Com a chave 1 garantida, escolhem-se 2 chaves entre as 6 restantes: C(6,2) = (6 × 5) / 2 = 15.'
+            },
+            {
+              num: 29,
+              enunciado: 'Em uma grade retangular, um autômato precisa dar exatamente 4 passos para Leste (L) e 3 passos para Norte (N). Quantos caminhos mínimos distintos existem?',
+              correta: '35',
+              distratores: ['12', '21', '70'],
+              resolucao: 'Permutação de 7 passos com 4 L e 3 N: 7! / (4! × 3!) = 5040 / 144 = 35.'
+            },
+            {
+              num: 30,
+              enunciado: 'De um total de 8 analistas, deve-se formar uma equipe de 3 pessoas sem incluir um analista específico X. Quantas equipes são possíveis?',
+              correta: '35',
+              distratores: ['21', '42', '56'],
+              resolucao: 'Excluindo X, escolhem-se 3 entre 7: C(7,3) = (7 × 6 × 5) / 6 = 35.'
+            }
+          ]
+        },
+        {
+          id: 4,
+          roman: 'IV',
+          name: 'O Pêndulo do Abismo',
+          level: 'Avançado',
+          required: 3,
+          topic: 'Complementar, Separação, Geometria Combinatória e Integração',
+          whisper: '“Às vezes contar o que falta é a única forma de medir o que existe.”',
+          narrative: 'Um pêndulo de ferro corta o silêncio sobre polígonos gravados no chão. Destrave os três vértices geométricos dominando o método complementar e a separação.',
+          seals: [
+            { id: 'c4-s1', name: 'Vértice Superior', code: 'SELO IV·A' },
+            { id: 'c4-s2', name: 'Vértice Sinistro', code: 'SELO IV·B' },
+            { id: 'c4-s3', name: 'Vértice Destro', code: 'SELO IV·C' }
+          ],
+          questions: [
+            {
+              num: 31,
+              enunciado: 'Um setor tem 5 homens e 4 mulheres. Quantas comissões de 3 pessoas possuem pelo menos 1 mulher?',
+              correta: '74',
+              distratores: ['60', '64', '80'],
+              resolucao: 'Método complementar: Total C(9,3) = 84 menos comissões só de homens C(5,3) = 10 → 84 − 10 = 74.'
+            },
+            {
+              num: 32,
+              enunciado: 'De quantas maneiras 5 livros distintos podem ser alinhados de modo que 2 livros específicos (A e B) NÃO fiquem juntos?',
+              correta: '72',
+              distratores: ['48', '84', '96'],
+              resolucao: 'Total 5! = 120 menos casos em que A e B ficam juntos (4! × 2! = 48) → 120 − 48 = 72.'
+            },
+            {
+              num: 33,
+              enunciado: 'Sobre uma circunferência foram marcados 8 pontos distintos. Quantos triângulos diferentes podem ser formados usando esses pontos como vértices?',
+              correta: '56',
+              distratores: ['24', '64', '336'],
+              resolucao: 'Como não há 3 pontos colineares em uma circunferência: C(8,3) = (8 × 7 × 6) / 6 = 56.'
+            },
+            {
+              num: 34,
+              enunciado: 'Quantos números pares de 3 algarismos distintos podem ser formados com os dígitos {0, 1, 2, 3, 4}?',
+              correta: '30',
+              distratores: ['24', '36', '48'],
+              resolucao: 'Caso 1 (termina em 0): 4 × 3 × 1 = 12. Caso 2 (termina em 2 ou 4, 2 opções): 1º dígito ≠ 0 e ≠ último (3 opções), 2º dígito (3 opções) → 3 × 3 × 2 = 18. Total: 12 + 18 = 30.'
+            },
+            {
+              num: 35,
+              enunciado: 'Quantos anagramas da palavra SOMBRA mantêm as duas vogais (O e A) sempre juntas?',
+              correta: '240',
+              distratores: ['120', '360', '480'],
+              resolucao: 'Bloco (OA) + 4 consoantes = 5 elementos → 5! × 2! = 120 × 2 = 240.'
+            },
+            {
+              num: 36,
+              enunciado: 'Quantas diagonais possui um decágono convexo (polígono de 10 vértices)?',
+              correta: '35',
+              distratores: ['30', '40', '45'],
+              resolucao: 'Total de segmentos entre 10 vértices menos os 10 lados: C(10,2) − 10 = 45 − 10 = 35.'
+            },
+            {
+              num: 37,
+              enunciado: 'Quantas palavras de 4 letras distintas podem ser formadas escolhendo 2 vogais entre {A, E, I, O} e 2 consoantes entre {B, C, D}?',
+              correta: '432',
+              distratores: ['144', '216', '576'],
+              resolucao: 'Escolhem-se as vogais C(4,2) = 6, as consoantes C(3,2) = 3 e permutam-se as 4 letras (4! = 24): 6 × 3 × 24 = 432.'
+            },
+            {
+              num: 38,
+              enunciado: 'De 7 suspeitos, deseja-se formar um grupo de 3, mas os suspeitos A e B não podem estar juntos. Quantos grupos são possíveis?',
+              correta: '30',
+              distratores: ['20', '25', '32'],
+              resolucao: 'Total C(7,3) = 35 menos os grupos contendo A e B juntos (escolhe-se mais 1 entre 5: C(5,1) = 5) → 35 − 5 = 30.'
+            },
+            {
+              num: 39,
+              enunciado: 'Quantas senhas de 3 dígitos formadas por {1, 2, 3, 4} possuem pelo menos um algarismo repetido?',
+              correta: '40',
+              distratores: ['24', '36', '48'],
+              resolucao: 'Total com repetição 4³ = 64 menos senhas com dígitos distintos (4 × 3 × 2 = 24) → 64 − 24 = 40.'
+            },
+            {
+              num: 40,
+              enunciado: 'Em uma malha quadriculada, quantos caminhos mínimos vão de (0,0) até (5,4) passando obrigatoriamente por (2,2)?',
+              correta: '60',
+              distratores: ['16', '40', '126'],
+              resolucao: 'De (0,0) a (2,2): 4!/(2!2!) = 6. De (2,2) a (5,4) (3 Leste, 2 Norte): 5!/(3!2!) = 10. Total: 6 × 10 = 60.'
+            }
+          ]
+        },
+        {
+          id: 5,
+          roman: 'V',
+          name: 'O Núcleo do Arquivo',
+          level: 'Difícil',
+          required: 4,
+          topic: 'Permutação Circular, Separação, Combinação Completa e Inclusão-Exclusão',
+          whisper: '“No centro do Arquivo Nulo, todas as leis combinatórias convergem em uma única silhueta.”',
+          narrative: 'Um hipercubo suspenso gira lentamente no vazio. Desfaça os quatro selos cardeais para abrir a saída definitiva do Arquivo Nulo.',
+          seals: [
+            { id: 'c5-s1', name: 'Selo Setentrional (N)', code: 'SELO V·N' },
+            { id: 'c5-s2', name: 'Selo Oriental (L)', code: 'SELO V·L' },
+            { id: 'c5-s3', name: 'Selo Meridional (S)', code: 'SELO V·S' },
+            { id: 'c5-s4', name: 'Selo Ocidental (O)', code: 'SELO V·O' }
+          ],
+          questions: [
+            {
+              num: 41,
+              enunciado: 'De quantas maneiras 6 criptógrafos podem sentar-se ao redor de uma mesa circular de modo que os dois líderes fiquem sempre lado a lado?',
+              correta: '48',
+              distratores: ['24', '96', '120'],
+              resolucao: 'Os 2 líderes formam 1 bloco → permutação circular de 5 elementos: (5 − 1)! = 24, vezes 2! ordens internas: 24 × 2 = 48.'
+            },
+            {
+              num: 42,
+              enunciado: 'Quantos anagramas da palavra SISTEMA possuem as duas letras S separadas (não adjacentes)?',
+              correta: '1800',
+              distratores: ['1260', '1440', '2160'],
+              resolucao: 'Total de anagramas de SISTEMA (7 letras, dois S): 7!/2! = 2520. Com os dois S juntos (bloco SS + 5 letras): 6! = 720. Separados: 2520 − 720 = 1800.'
+            },
+            {
+              num: 43,
+              enunciado: 'De quantas formas 7 cristais idênticos podem ser distribuídos entre 3 cofres distintos, de modo que cada cofre receba pelo menos 1 cristal?',
+              correta: '15',
+              distratores: ['10', '21', '36'],
+              resolucao: 'Garantindo 1 em cada cofre, restam 4 cristais para 3 cofres (x₁+x₂+x₃ = 4, xᵢ ≥ 0): C(4+3−1, 3−1) = C(6,2) = 15.'
+            },
+            {
+              num: 44,
+              enunciado: 'De quantas maneiras 6 agentes distintos podem ser divididos em dois grupos iguais de 3 agentes (sem distinguir ou rotular os grupos)?',
+              correta: '10',
+              distratores: ['15', '20', '30'],
+              resolucao: 'Como os grupos não têm rótulo, divide-se por 2!: [C(6,3) × C(3,3)] / 2! = 20 / 2 = 10.'
+            },
+            {
+              num: 45,
+              enunciado: 'Há 9 pontos no plano, dos quais exatamente 4 são colineares (estão numa mesma reta), e nenhum outro trio é colinear. Quantos triângulos distintos podem ser formados?',
+              correta: '80',
+              distratores: ['60', '72', '84'],
+              resolucao: 'Total de trios C(9,3) = 84 menos trios formados pelos 4 colineares C(4,3) = 4 → 84 − 4 = 80.'
+            },
+            {
+              num: 46,
+              enunciado: 'Quantos anagramas da palavra CODIGO (6 letras, dois O) mantêm as consoantes C, D e G exatamente nessa ordem relativa (não necessariamente juntas)?',
+              correta: '60',
+              distratores: ['30', '120', '180'],
+              resolucao: 'Total de anagramas: 6!/2! = 360. Das 3! = 6 ordens relativas possíveis para C, D e G, apenas 1 é C–D–G: 360 / 6 = 60.'
+            },
+            {
+              num: 47,
+              enunciado: 'Com os dígitos {1, 2, 3, 4, 5}, quantos números de 4 algarismos distintos são maiores que 3200?',
+              correta: '66',
+              distratores: ['54', '60', '72'],
+              resolucao: 'Começando por 4 ou 5: 2 × 4 × 3 × 2 = 48. Começando por 3 e 2º dígito ∈ {2, 4, 5}: 1 × 3 × 3 × 2 = 18. Total: 48 + 18 = 66.'
+            },
+            {
+              num: 48,
+              enunciado: 'Quantos anagramas da palavra VETOR não têm a letra V na 1ª posição NEM a letra R na 5ª posição?',
+              correta: '78',
+              distratores: ['72', '84', '96'],
+              resolucao: 'Inclusão-exclusão: Total 5! = 120; V na 1ª = 4! = 24; R na 5ª = 4! = 24; ambos = 3! = 6. Logo: 120 − (24 + 24 − 6) = 78.'
+            },
+            {
+              num: 49,
+              enunciado: 'De quantas maneiras 4 homens e 3 mulheres podem formar uma fila de modo que pessoas do mesmo sexo nunca fiquem lado a lado?',
+              correta: '144',
+              distratores: ['72', '288', '576'],
+              resolucao: 'Única alternância possível: H M H M H M H. Permutam-se os 4 homens (4! = 24) e as 3 mulheres (3! = 6): 24 × 6 = 144.'
+            },
+            {
+              num: 50,
+              enunciado: 'Em uma grade, quantos caminhos mínimos vão de (0,0) até (4,4) SEM passar pelo ponto bloqueado (2,2)?',
+              correta: '34',
+              distratores: ['28', '36', '42'],
+              resolucao: 'Total de (0,0) a (4,4): 8!/(4!4!) = 70. Passando por (2,2): [4!/(2!2!)] × [4!/(2!2!)] = 6 × 6 = 36. Válidos: 70 − 36 = 34.'
+            }
+          ]
+        }
+      ];
+
+      const TOTAL_REQUIRED = 12;
+      const MAX_ERRORS = 5;
+      const INITIAL_SECONDS = 15 * 60;
+
+      /* =======================================================================
+         2. FUNDO ANIMADO COM FÓRMULAS MATEMÁTICAS ALEATÓRIAS (CANVAS)
+         ======================================================================= */
+      const FORMULA_POOL = [
+        'C(n,k) = n! / [k!(n−k)!]',
+        'A(n,p) = n! / (n−p)!',
+        'Pₙ = n!',
+        'Pₙ^(a,b) = n! / (a!b!)',
+        '∑ C(n,k) = 2ⁿ',
+        'Dₙ = n! ∑ (-1)ᵏ/k!',
+        'PCₙ = (n−1)!',
+        'CR(n,p) = C(n+p−1, p)',
+        '|A ∪ B| = |A| + |B| − |A ∩ B|',
+        'n! ≈ √(2πn)(n/e)ⁿ',
+        '∏ (n − i)',
+        '∅',
+        'Ω',
+        '∞',
+        'k!',
+        'C(n,k) = C(n, n−k)',
+        'C(n,k) + C(n,k+1) = C(n+1, k+1)',
+        '0! = 1',
+        '|P(S)| = 2^|S|',
+        '∑ (-1)ᵏ C(n,k) = 0',
+        'x₁ + x₂ + … + xᵣ = n',
+        '∀ x ∈ Ω'
+      ];
+
+      const canvas = document.getElementById('formulas-canvas');
+      const ctx = canvas.getContext('2d');
+      let floatingFormulas = [];
+
+      function createFormulaEntity(randomPos) {
+        const w = canvas.width || window.innerWidth;
+        const h = canvas.height || window.innerHeight;
+        const layer = Math.random(); // 0 = fundo lento, 1 = frente um pouco maior
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.08 + layer * 0.22;
+
+        return {
+          text: FORMULA_POOL[Math.floor(Math.random() * FORMULA_POOL.length)],
+          x: randomPos ? Math.random() * w : (Math.random() < 0.5 ? -140 : w + 140),
+          y: Math.random() * h,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.04,
+          size: Math.round(10 + layer * 8),
+          maxAlpha: 0.045 + layer * 0.105, // Entre 0.045 e 0.15
+          phase: Math.random() * Math.PI * 2,
+          fadeSpeed: 0.004 + Math.random() * 0.008,
+          isOchre: Math.random() < 0.14
+        };
+      }
+
+      function resizeFormulasCanvas() {
+        try {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+          const targetCount = window.innerWidth < 640 ? 28 : 42;
+          floatingFormulas = Array.from({ length: targetCount }, () => createFormulaEntity(true));
+        } catch (e) {}
+      }
+
+      function renderFormulasLoop() {
+        try {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          const margin = 220;
+
+          for (let i = 0; i < floatingFormulas.length; i++) {
+            const f = floatingFormulas[i];
+            f.x += f.vx;
+            f.y += f.vy;
+            f.phase += f.fadeSpeed;
+
+            // Ciclo suave de surgimento e desaparecimento no escuro
+            const wave = (Math.sin(f.phase) + 1) * 0.5;
+            const alpha = 0.04 + wave * (f.maxAlpha - 0.04);
+
+            if (f.x < -margin) f.x = canvas.width + margin * 0.6;
+            if (f.x > canvas.width + margin) f.x = -margin * 0.6;
+            if (f.y < -margin * 0.5) f.y = canvas.height + margin * 0.4;
+            if (f.y > canvas.height + margin * 0.5) f.y = -margin * 0.4;
+
+            ctx.font = `${f.size}px "IBM Plex Mono", monospace`;
+            ctx.fillStyle = f.isOchre
+              ? `rgba(184, 155, 106, ${alpha.toFixed(3)})`
+              : `rgba(228, 224, 216, ${alpha.toFixed(3)})`;
+            ctx.fillText(f.text, f.x, f.y);
+          }
+        } catch (e) {}
+        requestAnimationFrame(renderFormulasLoop);
+      }
+
+      /* =======================================================================
+         3. MOTOR DE ÁUDIO SOMBRIO PROCEDURAL (WEB AUDIO API — DARK AMBIENT)
+         ======================================================================= */
+      class DarkAmbientAudio {
+        constructor() {
+          this.ctx = null;
+          this.bgmOn = true;
+          this.sfxOn = true;
+          this.bgmActive = false;
+          this.chamberId = 1;
+          this.tensionMode = false;
+
+          // Nós do drone sombrio
+          this.droneNodes = null;
+          this.delayInput = null;
+          this.bellTimeout = null;
+          this.heartbeatInterval = null;
+
+          // Frequência fundamental descendente por câmara: D1 -> C#1 -> C1 -> B0 -> A#0
+          this.fundamentals = {
+            1: 36.71, // D1
+            2: 34.65, // C#1
+            3: 32.70, // C1
+            4: 30.87, // B0
+            5: 29.14  // A#0
+          };
+
+          // Escala Frígia sombria + trítono ocasional (em razões sobre 4x fundamental)
+          this.phrygianRatios = [
+            1,        // tônica
+            1.0595,   // 2ª menor (frígia)
+            1.1892,   // 3ª menor
+            1.3348,   // 4ª justa
+            1.4142,   // trítono sombrio
+            1.4983,   // 5ª justa
+            1.5874,   // 6ª menor
+            2.0       // oitava
+          ];
+        }
+
+        ensureContext() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return false;
+              this.ctx = new AudioCtx();
+            }
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        setupDarkDelay() {
+          if (this.delayInput || !this.ctx) return;
+          try {
+            const input = this.ctx.createGain();
+            const delay = this.ctx.createDelay(2.5);
+            delay.delayTime.value = 0.62;
+
+            const feedback = this.ctx.createGain();
+            feedback.gain.value = 0.48;
+
+            const darkFilter = this.ctx.createBiquadFilter();
+            darkFilter.type = 'lowpass';
+            darkFilter.frequency.value = 900;
+
+            const wetGain = this.ctx.createGain();
+            wetGain.gain.value = 0.42;
+
+            input.connect(delay);
+            delay.connect(darkFilter);
+            darkFilter.connect(feedback);
+            feedback.connect(delay);
+            darkFilter.connect(wetGain);
+            wetGain.connect(this.ctx.destination);
+
+            this.delayInput = input;
+          } catch (e) {}
+        }
+
+        setChamber(chamberId) {
+          this.chamberId = chamberId;
+          if (this.bgmActive && this.droneNodes && this.ctx) {
+            try {
+              const f0 = this.fundamentals[chamberId] || 36.71;
+              const now = this.ctx.currentTime;
+              this.droneNodes.sub.frequency.exponentialRampToValueAtTime(f0, now + 1.8);
+              this.droneNodes.saw.frequency.exponentialRampToValueAtTime(f0 * 2.008, now + 1.8);
+              this.droneNodes.tri.frequency.exponentialRampToValueAtTime(f0 * 1.495, now + 1.8);
+            } catch (e) {}
+          }
+        }
+
+        setTension(active) {
+          if (this.tensionMode === active) return;
+          this.tensionMode = active;
+          if (active && this.bgmOn && this.bgmActive) {
+            this.startHeartbeat();
+          } else {
+            this.stopHeartbeat();
+          }
+        }
+
+        startBGM() {
+          if (!this.bgmOn || this.bgmActive) return;
+          if (!this.ensureContext()) return;
+
+          try {
+            this.setupDarkDelay();
+            const now = this.ctx.currentTime;
+            const f0 = this.fundamentals[this.chamberId] || 36.71;
+
+            // Filtro passa-baixa escuro (110Hz – 210Hz) com LFO de 0.07Hz
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(160, now);
+            filter.Q.value = 2.2;
+
+            const lfo = this.ctx.createOscillator();
+            lfo.type = 'sine';
+            lfo.frequency.setValueAtTime(0.07, now);
+
+            const lfoDepth = this.ctx.createGain();
+            lfoDepth.gain.setValueAtTime(50, now); // 160 ± 50 => 110Hz a 210Hz
+            lfo.connect(lfoDepth);
+            lfoDepth.connect(filter.frequency);
+
+            const masterGain = this.ctx.createGain();
+            masterGain.gain.setValueAtTime(0.0001, now);
+            masterGain.gain.exponentialRampToValueAtTime(0.11, now + 2.4);
+
+            // Sub-bass profundo
+            const sub = this.ctx.createOscillator();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(f0, now);
+            const subGain = this.ctx.createGain();
+            subGain.gain.value = 0.55;
+
+            // Sawtooth desafinado escuro
+            const saw = this.ctx.createOscillator();
+            saw.type = 'sawtooth';
+            saw.frequency.setValueAtTime(f0 * 2.008, now);
+            const sawGain = this.ctx.createGain();
+            sawGain.gain.value = 0.24;
+
+            // Triangle em quinta/dissonância suave
+            const tri = this.ctx.createOscillator();
+            tri.type = 'triangle';
+            tri.frequency.setValueAtTime(f0 * 1.495, now);
+            const triGain = this.ctx.createGain();
+            triGain.gain.value = 0.18;
+
+            sub.connect(subGain);
+            saw.connect(sawGain);
+            tri.connect(triGain);
+
+            subGain.connect(filter);
+            sawGain.connect(filter);
+            triGain.connect(filter);
+
+            filter.connect(masterGain);
+            masterGain.connect(this.ctx.destination);
+
+            sub.start(now);
+            saw.start(now);
+            tri.start(now);
+            lfo.start(now);
+
+            this.droneNodes = { sub, saw, tri, lfo, masterGain };
+            this.bgmActive = true;
+
+            this.scheduleGhostBell();
+            if (this.tensionMode) {
+              this.startHeartbeat();
+            }
+          } catch (e) {}
+        }
+
+        scheduleGhostBell() {
+          if (this.bellTimeout) clearTimeout(this.bellTimeout);
+          const delayMs = 3000 + Math.random() * 3000; // Entre 3s e 6s
+          this.bellTimeout = setTimeout(() => {
+            if (this.bgmOn && this.bgmActive && this.ctx && this.ctx.state === 'running') {
+              this.playGhostBell();
+              this.scheduleGhostBell();
+            }
+          }, delayMs);
+        }
+
+        playGhostBell() {
+          try {
+            const f0 = this.fundamentals[this.chamberId] || 36.71;
+            const ratio = this.phrygianRatios[Math.floor(Math.random() * this.phrygianRatios.length)];
+            const octaveMult = Math.random() < 0.45 ? 8 : 4;
+            const freq = f0 * octaveMult * ratio;
+            const now = this.ctx.currentTime;
+
+            // Timbre metálico/vítreo suave (fundamental + parcial inarmônico 2.756x)
+            const osc1 = this.ctx.createOscillator();
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(freq, now);
+
+            const osc2 = this.ctx.createOscillator();
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(freq * 2.756, now);
+
+            const g1 = this.ctx.createGain();
+            g1.gain.setValueAtTime(0.0001, now);
+            g1.gain.linearRampToValueAtTime(0.032, now + 0.08);
+            g1.gain.exponentialRampToValueAtTime(0.0001, now + 3.4);
+
+            const g2 = this.ctx.createGain();
+            g2.gain.setValueAtTime(0.0001, now);
+            g2.gain.linearRampToValueAtTime(0.009, now + 0.03);
+            g2.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
+
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(1400, now);
+
+            osc1.connect(g1);
+            osc2.connect(g2);
+            g1.connect(lp);
+            g2.connect(lp);
+
+            lp.connect(this.ctx.destination);
+            if (this.delayInput) lp.connect(this.delayInput);
+
+            osc1.start(now);
+            osc2.start(now);
+            osc1.stop(now + 3.5);
+            osc2.stop(now + 1.6);
+          } catch (e) {}
+        }
+
+        startHeartbeat() {
+          this.stopHeartbeat();
+          this.heartbeatInterval = setInterval(() => {
+            if (!this.bgmOn || !this.bgmActive || !this.ctx || this.ctx.state !== 'running') return;
+            this.playHeartbeatThump(0);
+            this.playHeartbeatThump(0.24);
+          }, 1350);
+        }
+
+        stopHeartbeat() {
+          if (this.heartbeatInterval) {
+            clearInterval(this.heartbeatInterval);
+            this.heartbeatInterval = null;
+          }
+        }
+
+        playHeartbeatThump(offset) {
+          try {
+            const now = this.ctx.currentTime + offset;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(64, now);
+            osc.frequency.exponentialRampToValueAtTime(30, now + 0.18);
+
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.24);
+          } catch (e) {}
+        }
+
+        stopBGM() {
+          if (this.bellTimeout) {
+            clearTimeout(this.bellTimeout);
+            this.bellTimeout = null;
+          }
+          this.stopHeartbeat();
+
+          if (this.droneNodes && this.ctx) {
+            try {
+              const { sub, saw, tri, lfo, masterGain } = this.droneNodes;
+              const now = this.ctx.currentTime;
+              masterGain.gain.cancelScheduledValues(now);
+              masterGain.gain.setValueAtTime(Math.max(masterGain.gain.value, 0.0001), now);
+              masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+              setTimeout(() => {
+                try {
+                  sub.stop(); saw.stop(); tri.stop(); lfo.stop();
+                } catch (e) {}
+              }, 550);
+            } catch (e) {}
+          }
+          this.droneNodes = null;
+          this.bgmActive = false;
+        }
+
+        toggleBGM() {
+          this.bgmOn = !this.bgmOn;
+          if (this.bgmOn) {
+            this.startBGM();
+          } else {
+            this.stopBGM();
+          }
+          return this.bgmOn;
+        }
+
+        toggleSFX() {
+          this.sfxOn = !this.sfxOn;
+          if (this.sfxOn) this.playClick();
+          return this.sfxOn;
+        }
+
+        // SFX 1: Clique seco de pedra/metal
+        playClick() {
+          if (!this.sfxOn || !this.ensureContext()) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(160, now + 0.045);
+            gain.gain.setValueAtTime(0.06, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.055);
+          } catch (e) {}
+        }
+
+        // SFX 2: Ressonância grave harmônica ao quebrar um selo
+        playCorrect() {
+          if (!this.sfxOn || !this.ensureContext()) return;
+          this.setupDarkDelay();
+          try {
+            const now = this.ctx.currentTime;
+            const freqs = [146.83, 220.00, 293.66, 440.00]; // D menor/quinta aberta solene
+            freqs.forEach((f, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = idx === 0 ? 'triangle' : 'sine';
+              osc.frequency.setValueAtTime(f, now + idx * 0.08);
+              gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
+              gain.gain.linearRampToValueAtTime(0.055, now + idx * 0.08 + 0.04);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 1.6);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              if (this.delayInput) gain.connect(this.delayInput);
+              osc.start(now + idx * 0.08);
+              osc.stop(now + idx * 0.08 + 1.65);
+            });
+          } catch (e) {}
+        }
+
+        // SFX 3: Badalada dissonante abafada ao errar
+        playWrong() {
+          if (!this.sfxOn || !this.ensureContext()) return;
+          try {
+            const now = this.ctx.currentTime;
+            const freqs = [110, 116.54, 155.56]; // Dissonância de 2ª menor + trítono
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(420, now);
+            lp.connect(this.ctx.destination);
+
+            freqs.forEach((f) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(f, now);
+              osc.frequency.exponentialRampToValueAtTime(f * 0.92, now + 0.85);
+              gain.gain.setValueAtTime(0.0001, now);
+              gain.gain.linearRampToValueAtTime(0.045, now + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+              osc.connect(gain);
+              gain.connect(lp);
+              osc.start(now);
+              osc.stop(now + 0.95);
+            });
+          } catch (e) {}
+        }
+
+        // SFX 4: Arrastar pesado de monólito na transição de câmara
+        playTransition() {
+          if (!this.sfxOn || !this.ensureContext()) return;
+          try {
+            const now = this.ctx.currentTime;
+            // Ruído branco filtrado para atrito de pedra
+            const bufferSize = this.ctx.sampleRate * 1.4;
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              data[i] = (Math.random() * 2 - 1) * 0.6;
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(110, now);
+            bp.frequency.linearRampToValueAtTime(210, now + 0.6);
+            bp.frequency.linearRampToValueAtTime(85, now + 1.35);
+            bp.Q.value = 3.2;
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.14, now + 0.25);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.38);
+
+            noise.connect(bp);
+            bp.connect(gain);
+            gain.connect(this.ctx.destination);
+            noise.start(now);
+            noise.stop(now + 1.4);
+
+            // Sub-impacto de fechamento
+            const sub = this.ctx.createOscillator();
+            const subG = this.ctx.createGain();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(70, now);
+            sub.frequency.exponentialRampToValueAtTime(28, now + 1.1);
+            subG.gain.setValueAtTime(0.0001, now);
+            subG.gain.linearRampToValueAtTime(0.12, now + 0.1);
+            subG.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+            sub.connect(subG);
+            subG.connect(this.ctx.destination);
+            sub.start(now);
+            sub.stop(now + 1.25);
+          } catch (e) {}
+        }
+
+        // SFX 5: Acorde etéreo na fuga (Vitória)
+        playVictory() {
+          if (!this.sfxOn || !this.ensureContext()) return;
+          this.setupDarkDelay();
+          try {
+            const now = this.ctx.currentTime;
+            const chord = [146.83, 220.00, 293.66, 369.99, 440.00, 587.33]; // Ré maior etéreo
+            chord.forEach((f, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(f, now + idx * 0.14);
+              gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
+              gain.gain.linearRampToValueAtTime(0.045, now + idx * 0.14 + 0.18);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 3.2);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              if (this.delayInput) gain.connect(this.delayInput);
+              osc.start(now + idx * 0.14);
+              osc.stop(now + idx * 0.14 + 3.3);
+            });
+          } catch (e) {}
+        }
+
+        // SFX 6: Acorde fúnebre na derrota
+        playDefeat() {
+          if (!this.sfxOn || !this.ensureContext()) return;
+          try {
+            const now = this.ctx.currentTime;
+            const notes = [146.83, 138.59, 130.81, 110.00];
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(340, now);
+            lp.connect(this.ctx.destination);
+
+            notes.forEach((f, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(f, now + idx * 0.32);
+              gain.gain.setValueAtTime(0.0001, now + idx * 0.32);
+              gain.gain.linearRampToValueAtTime(0.055, now + idx * 0.32 + 0.08);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.32 + 1.5);
+              osc.connect(gain);
+              gain.connect(lp);
+              osc.start(now + idx * 0.32);
+              osc.stop(now + idx * 0.32 + 1.55);
+            });
+          } catch (e) {}
+        }
+      }
+
+      const audio = new DarkAmbientAudio();
+
+      /* =======================================================================
+         4. ESTADO DO JOGO & EMBARALHAMENTO FISHER-YATES
+         ======================================================================= */
+      const state = {
+        screen: 'title',
+        chamberIndex: 0,
+        totalCorrect: 0,
+        totalAttempts: 0,
+        errors: 0,
+        timeLeft: INITIAL_SECONDS,
+        timerHandle: null,
+        brokenSeals: new Set(),
+        decks: [],
+        activeSealId: null,
+        activeQuestion: null,
+        activeOptions: [],
+        enigmaAnswered: false,
+        bankFilter: 'all',
+        bankQuery: ''
+      };
+
+      function fisherYates(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function buildDecks() {
+        state.decks = CHAMBERS.map((ch) => fisherYates(ch.questions.map((_, idx) => idx)));
+      }
+
+      function drawUnseenQuestion(chamberIndex) {
+        let deck = state.decks[chamberIndex];
+        if (!deck || deck.length === 0) {
+          deck = fisherYates(CHAMBERS[chamberIndex].questions.map((_, idx) => idx));
+          state.decks[chamberIndex] = deck;
+        }
+        const qIdx = deck.shift();
+        return CHAMBERS[chamberIndex].questions[qIdx];
+      }
+
+      // Determina o estado de cada selo da câmara: 'broken' | 'active' | 'locked'
+      function getSealState(chamberIndex, sealId) {
+        if (state.brokenSeals.has(sealId)) return 'broken';
+        const seals = CHAMBERS[chamberIndex].seals;
+        const firstUnbroken = seals.find((s) => !state.brokenSeals.has(s.id));
+        if (firstUnbroken && firstUnbroken.id === sealId) return 'active';
+        return 'locked';
+      }
+
+      /* =======================================================================
+         5. GERADOR DE CENÁRIOS SVG ARQUITETÔNICOS MINIMALISTAS (5 CÂMARAS)
+         ======================================================================= */
+      function renderSealMarkup(x, y, seal, sealState) {
+        const isActive = sealState === 'active';
+        const isBroken = sealState === 'broken';
+        const stroke = isActive ? '#b89b6a' : (isBroken ? '#75726b' : 'rgba(228,224,216,0.22)');
+        const fill = isActive ? 'rgba(184,155,106,0.08)' : (isBroken ? 'rgba(117,114,107,0.08)' : 'rgba(5,5,7,0.85)');
+        const labelColor = isActive ? '#e4e0d8' : (isBroken ? '#75726b' : 'rgba(228,224,216,0.32)');
+        const statusText = isActive ? 'ATIVO' : (isBroken ? 'QUEBRADO' : 'BLOQUEADO');
+
+        let innerIcon = '';
+        if (isBroken) {
+          // Traço sólido cinza + ícone de concluído
+          innerIcon = `
+            <polyline points="${x - 8},${y + 1} ${x - 2},${y + 7} ${x + 9},${y - 6}"
+              fill="none" stroke="#75726b" stroke-width="1.6"/>
+          `;
+        } else if (isActive) {
+          // Losango inscrito pulsante em ouro pálido
+          innerIcon = `
+            <polygon points="${x},${y - 10} ${x + 10},${y} ${x},${y + 10} ${x - 10},${y}"
+              fill="none" stroke="#b89b6a" stroke-width="1.3"/>
+            <rect x="${x - 2}" y="${y - 2}" width="4" height="4" fill="#b89b6a"/>
+          `;
+        } else {
+          // Marca de bloqueio ortogonal (X fino)
+          innerIcon = `
+            <line x1="${x - 6}" y1="${y - 6}" x2="${x + 6}" y2="${y + 6}" stroke="rgba(228,224,216,0.25)" stroke-width="1.1"/>
+            <line x1="${x + 6}" y1="${y - 6}" x2="${x - 6}" y2="${y + 6}" stroke="rgba(228,224,216,0.25)" stroke-width="1.1"/>
+          `;
+        }
+
+        return `
+          <g class="svg-seal state-${sealState} ${isActive ? 'anim-ochre-pulse' : ''}" data-seal-id="${seal.id}" tabindex="${isActive ? '0' : '-1'}" role="button" aria-label="${seal.name} — ${statusText}">
+            <!-- Área de clique confortável -->
+            <rect x="${x - 34}" y="${y - 34}" width="68" height="68" fill="transparent"/>
+            <!-- Moldura externa quadrada -->
+            <rect class="seal-frame" x="${x - 24}" y="${y - 24}" width="48" height="48" fill="${fill}" stroke="${stroke}" stroke-width="${isActive ? '1.5' : '1'}"/>
+            <!-- Cruzetas arquitetônicas nos 4 cantos -->
+            <path d="M ${x - 28} ${y - 24} L ${x - 20} ${y - 24} M ${x - 24} ${y - 28} L ${x - 24} ${y - 20}" stroke="${stroke}" stroke-width="1"/>
+            <path d="M ${x + 20} ${y + 24} L ${x + 28} ${y + 24} M ${x + 24} ${y + 20} L ${x + 24} ${y + 28}" stroke="${stroke}" stroke-width="1"/>
+            ${innerIcon}
+            <!-- Etiqueta técnica -->
+            <rect x="${x - 56}" y="${y + 32}" width="112" height="28" fill="#050507" fill-opacity="0.9" stroke="${stroke}" stroke-width="0.8"/>
+            <text x="${x}" y="${y + 44}" text-anchor="middle" fill="${labelColor}" font-family="IBM Plex Mono" font-size="9" letter-spacing="1.6">${seal.code}</text>
+            <text x="${x}" y="${y + 55}" text-anchor="middle" fill="${stroke}" font-family="IBM Plex Mono" font-size="8" letter-spacing="1.4">${statusText}</text>
+          </g>
+        `;
+      }
+
+      function buildChamberSVG(chamberIndex) {
+        const ch = CHAMBERS[chamberIndex];
+        const boneLine = 'rgba(228,224,216,0.22)';
+        const faintLine = 'rgba(228,224,216,0.09)';
+        const ochre = '#b89b6a';
+
+        // Grade arquitetônica sutil comum às câmaras
+        const baseGrid = `
+          <rect width="960" height="540" fill="#050507"/>
+          <g stroke="${faintLine}" stroke-width="1">
+            <line x1="0" y1="90" x2="960" y2="90"/>
+            <line x1="0" y1="270" x2="960" y2="270"/>
+            <line x1="0" y1="450" x2="960" y2="450"/>
+            <line x1="160" y1="0" x2="160" y2="540"/>
+            <line x1="480" y1="0" x2="480" y2="540"/>
+            <line x1="800" y1="0" x2="800" y2="540"/>
+          </g>
+          <!-- Moldura arquitetônica interna -->
+          <rect x="24" y="24" width="912" height="492" fill="none" stroke="${boneLine}" stroke-width="1"/>
+        `;
+
+        if (chamberIndex === 0) {
+          // CÂMARA I: Monólito de ferro com fechadura geométrica central e linha de prumo oscilante
+          const s1State = getSealState(0, ch.seals[0].id);
+          return `
+            <svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" class="w-full h-full">
+              ${baseGrid}
+              <!-- Perspectiva minimalista de câmara -->
+              <polygon points="24,24 270,84 270,456 24,516" fill="none" stroke="${faintLine}" stroke-width="1"/>
+              <polygon points="936,24 690,84 690,456 936,516" fill="none" stroke="${faintLine}" stroke-width="1"/>
+              <!-- Monólito de Ferro -->
+              <rect x="330" y="64" width="300" height="412" fill="#09090d" stroke="rgba(228,224,216,0.34)" stroke-width="1.2"/>
+              <rect x="352" y="86" width="256" height="368" fill="none" stroke="${boneLine}" stroke-width="1"/>
+              <!-- Linhas verticais de fenda do portão -->
+              <line x1="480" y1="64" x2="480" y2="476" stroke="${faintLine}" stroke-width="1"/>
+              <!-- Geometria da fechadura central -->
+              <rect x="396" y="186" width="168" height="168" fill="none" stroke="${boneLine}" stroke-width="1" class="anim-breathe"/>
+              <polygon points="480,152 598,270 480,388 362,270" fill="none" stroke="rgba(184,155,106,0.28)" stroke-width="1"/>
+              <!-- Linha de Prumo Oscilante -->
+              <g class="anim-plumb">
+                <line x1="480" y1="44" x2="480" y2="430" stroke="${ochre}" stroke-opacity="0.45" stroke-width="1"/>
+                <polygon points="480,446 473,430 487,430" fill="none" stroke="${ochre}" stroke-opacity="0.7" stroke-width="1"/>
+              </g>
+              <!-- Inscrição romana -->
+              <text x="480" y="118" text-anchor="middle" fill="#75726b" font-family="Cinzel" font-size="13" letter-spacing="8">PORTICO · I</text>
+              ${renderSealMarkup(480, 270, ch.seals[0], s1State)}
+            </svg>`;
+        }
+
+        if (chamberIndex === 1) {
+          // CÂMARA II: Corredor em perspectiva infinita de espelhos monolíticos com 2 selos
+          const s1State = getSealState(1, ch.seals[0].id);
+          const s2State = getSealState(1, ch.seals[1].id);
+          return `
+            <svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" class="w-full h-full">
+              ${baseGrid}
+              <!-- Perspectiva Infinita (Retângulos concêntricos) -->
+              <rect x="110" y="64" width="740" height="412" fill="none" stroke="${boneLine}" stroke-width="1"/>
+              <rect x="205" y="114" width="550" height="312" fill="none" stroke="${boneLine}" stroke-width="1"/>
+              <rect x="295" y="160" width="370" height="220" fill="none" stroke="${faintLine}" stroke-width="1"/>
+              <rect x="370" y="198" width="220" height="144" fill="none" stroke="${faintLine}" stroke-width="1"/>
+              <rect x="430" y="230" width="100" height="80" fill="#07070a" stroke="rgba(184,155,106,0.35)" stroke-width="1" class="anim-breathe"/>
+              <!-- Linhas de fuga para o ponto central -->
+              <line x1="24" y1="24" x2="430" y2="230" stroke="${faintLine}" stroke-width="1"/>
+              <line x1="936" y1="24" x2="530" y2="230" stroke="${faintLine}" stroke-width="1"/>
+              <line x1="24" y1="516" x2="430" y2="310" stroke="${faintLine}" stroke-width="1"/>
+              <line x1="936" y1="516" x2="530" y2="310" stroke="${faintLine}" stroke-width="1"/>
+              <!-- Espelho Monolítico Esquerdo -->
+              <polygon points="150,90 290,155 290,385 150,450" fill="#09090d" stroke="rgba(228,224,216,0.34)" stroke-width="1.2"/>
+              <line x1="175" y1="125" x2="265" y2="170" stroke="${ochre}" stroke-opacity="0.22"/>
+              <line x1="175" y1="415" x2="265" y2="370" stroke="${ochre}" stroke-opacity="0.22"/>
+              <!-- Espelho Monolítico Direito -->
+              <polygon points="810,90 670,155 670,385 810,450" fill="#09090d" stroke="rgba(228,224,216,0.34)" stroke-width="1.2"/>
+              <line x1="785" y1="125" x2="695" y2="170" stroke="${ochre}" stroke-opacity="0.22"/>
+              <line x1="785" y1="415" x2="695" y2="370" stroke="${ochre}" stroke-opacity="0.22"/>
+              <text x="480" y="274" text-anchor="middle" fill="#75726b" font-family="Cinzel" font-size="11" letter-spacing="6">II</text>
+              ${renderSealMarkup(220, 265, ch.seals[0], s1State)}
+              ${renderSealMarkup(740, 265, ch.seals[1], s2State)}
+            </svg>`;
+        }
+
+        if (chamberIndex === 2) {
+          // CÂMARA III: Planta arquitetônica de labirinto em ângulos retos com retículo giratório e 2 altares
+          const s1State = getSealState(2, ch.seals[0].id);
+          const s2State = getSealState(2, ch.seals[1].id);
+          return `
+            <svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" class="w-full h-full">
+              ${baseGrid}
+              <!-- Planta Ortogonal do Labirinto -->
+              <g fill="none" stroke="rgba(228,224,216,0.34)" stroke-width="1.4">
+                <rect x="96" y="64" width="768" height="412"/>
+                <path d="M 96 170 L 260 170 L 260 115 L 420 115 L 420 190"/>
+                <path d="M 864 170 L 700 170 L 700 115 L 540 115 L 540 190"/>
+                <path d="M 96 370 L 220 370 L 220 425 L 410 425 L 410 345"/>
+                <path d="M 864 370 L 740 370 L 740 425 L 550 425 L 550 345"/>
+                <path d="M 160 220 L 160 320 L 340 320"/>
+                <path d="M 800 220 L 800 320 L 620 320"/>
+                <path d="M 320 170 L 320 265 M 640 170 L 640 265"/>
+              </g>
+              <!-- Câmara Central com Retículo Giratório -->
+              <rect x="390" y="180" width="180" height="180" fill="#08080c" stroke="${boneLine}" stroke-width="1"/>
+              <g class="anim-rotate">
+                <rect x="422" y="212" width="116" height="116" fill="none" stroke="${ochre}" stroke-opacity="0.45" stroke-width="1"/>
+                <line x1="480" y1="194" x2="480" y2="346" stroke="${ochre}" stroke-opacity="0.35" stroke-width="1"/>
+                <line x1="404" y1="270" x2="556" y2="270" stroke="${ochre}" stroke-opacity="0.35" stroke-width="1"/>
+              </g>
+              <g class="anim-rotate-rev">
+                <polygon points="480,224 526,270 480,316 434,270" fill="none" stroke="rgba(228,224,216,0.28)" stroke-width="1"/>
+              </g>
+              <text x="480" y="274" text-anchor="middle" fill="#75726b" font-family="Cinzel" font-size="11" letter-spacing="5">III</text>
+              ${renderSealMarkup(235, 255, ch.seals[0], s1State)}
+              ${renderSealMarkup(725, 255, ch.seals[1], s2State)}
+            </svg>`;
+        }
+
+        if (chamberIndex === 3) {
+          // CÂMARA IV: Câmara geométrica com pêndulo oscilante e polígonos inscritos com 3 selos
+          const s1State = getSealState(3, ch.seals[0].id);
+          const s2State = getSealState(3, ch.seals[1].id);
+          const s3State = getSealState(3, ch.seals[2].id);
+          return `
+            <svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" class="w-full h-full">
+              ${baseGrid}
+              <!-- Polígonos Inscritos (Decágono / Hexágono / Triângulo) -->
+              <polygon points="480,58 682,175 682,365 480,482 278,365 278,175" fill="#08080c" stroke="${boneLine}" stroke-width="1.2"/>
+              <polygon points="480,104 646,374 314,374" fill="none" stroke="rgba(184,155,106,0.34)" stroke-width="1.1"/>
+              <polygon points="480,436 646,166 314,166" fill="none" stroke="${faintLine}" stroke-width="1"/>
+              <rect x="356" y="146" width="248" height="248" fill="none" stroke="${faintLine}" stroke-width="1"/>
+              <!-- Pêndulo Oscilante do Abismo -->
+              <line x1="380" y1="38" x2="580" y2="38" stroke="rgba(228,224,216,0.35)" stroke-width="1.5"/>
+              <g class="anim-pendulum">
+                <line x1="480" y1="38" x2="480" y2="390" stroke="${ochre}" stroke-opacity="0.55" stroke-width="1.2"/>
+                <polygon points="480,374 498,402 480,430 462,402" fill="#09090d" stroke="${ochre}" stroke-width="1.2"/>
+                <line x1="480" y1="374" x2="480" y2="430" stroke="${ochre}" stroke-opacity="0.45" stroke-width="1"/>
+              </g>
+              <text x="480" y="282" text-anchor="middle" fill="#75726b" font-family="Cinzel" font-size="12" letter-spacing="6">IV</text>
+              ${renderSealMarkup(480, 128, ch.seals[0], s1State)}
+              ${renderSealMarkup(305, 365, ch.seals[1], s2State)}
+              ${renderSealMarkup(655, 365, ch.seals[2], s3State)}
+            </svg>`;
+        }
+
+        // CÂMARA V: Octaedro/hipercubo em wireframe girando lentamente no centro cercado por 4 selos cardeais
+        const s1State = getSealState(4, ch.seals[0].id);
+        const s2State = getSealState(4, ch.seals[1].id);
+        const s3State = getSealState(4, ch.seals[2].id);
+        const s4State = getSealState(4, ch.seals[3].id);
+        return `
+          <svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" class="w-full h-full">
+            ${baseGrid}
+            <!-- Eixos Cardeais -->
+            <line x1="480" y1="54" x2="480" y2="486" stroke="${boneLine}" stroke-width="1"/>
+            <line x1="150" y1="270" x2="810" y2="270" stroke="${boneLine}" stroke-width="1"/>
+            <rect x="220" y="64" width="520" height="412" fill="none" stroke="${faintLine}" stroke-width="1"/>
+            <!-- Hipercubo / Octaedro Wireframe Central Giratório -->
+            <g class="anim-rotate">
+              <!-- Cubo Externo -->
+              <rect x="385" y="175" width="190" height="190" fill="none" stroke="rgba(228,224,216,0.34)" stroke-width="1.2"/>
+              <!-- Octaedro Externo -->
+              <polygon points="480,136 614,270 480,404 346,270" fill="none" stroke="${ochre}" stroke-opacity="0.55" stroke-width="1.2"/>
+              <!-- Arestas do Tesseract ligando externo ao interno -->
+              <line x1="385" y1="175" x2="432" y2="222" stroke="${boneLine}" stroke-width="1"/>
+              <line x1="575" y1="175" x2="528" y2="222" stroke="${boneLine}" stroke-width="1"/>
+              <line x1="385" y1="365" x2="432" y2="318" stroke="${boneLine}" stroke-width="1"/>
+              <line x1="575" y1="365" x2="528" y2="318" stroke="${boneLine}" stroke-width="1"/>
+            </g>
+            <g class="anim-rotate-rev">
+              <!-- Cubo Interno -->
+              <rect x="432" y="222" width="96" height="96" fill="#07070b" stroke="${ochre}" stroke-opacity="0.7" stroke-width="1.2"/>
+              <polygon points="480,206 544,270 480,334 416,270" fill="none" stroke="rgba(228,224,216,0.38)" stroke-width="1"/>
+            </g>
+            <text x="480" y="275" text-anchor="middle" fill="#e4e0d8" font-family="Cinzel" font-size="13" letter-spacing="4">∅</text>
+            <!-- 4 Selos Cardeais (N, L, S, O) -->
+            ${renderSealMarkup(480, 92, ch.seals[0], s1State)}
+            ${renderSealMarkup(770, 260, ch.seals[1], s2State)}
+            ${renderSealMarkup(480, 428, ch.seals[2], s3State)}
+            ${renderSealMarkup(190, 260, ch.seals[3], s4State)}
+          </svg>`;
+      }
+
+      /* =======================================================================
+         6. REFERÊNCIAS DE DOM
+         ======================================================================= */
+      const els = {
+        hud: document.getElementById('game-hud'),
+        hudChamberRoman: document.getElementById('hud-chamber-roman'),
+        hudChamberName: document.getElementById('hud-chamber-name'),
+        hudChamberSeals: document.getElementById('hud-chamber-seals'),
+        hudTotalSeals: document.getElementById('hud-total-seals'),
+        hudErrorBars: document.getElementById('hud-error-bars'),
+        hudErrorsCount: document.getElementById('hud-errors-count'),
+        hudTimer: document.getElementById('hud-timer'),
+        hudProgressLine: document.getElementById('hud-progress-line'),
+
+        screenTitle: document.getElementById('screen-title'),
+        screenGame: document.getElementById('screen-game'),
+        screenVictory: document.getElementById('screen-victory'),
+        screenDefeat: document.getElementById('screen-defeat'),
+        titlePhasesTbody: document.getElementById('title-phases-tbody'),
+
+        roomLevelTag: document.getElementById('room-level-tag'),
+        roomTopicTag: document.getElementById('room-topic-tag'),
+        roomNarrative: document.getElementById('room-narrative'),
+        roomProgressBig: document.getElementById('room-progress-big'),
+        sceneDiagramCode: document.getElementById('scene-diagram-code'),
+        sceneStatusWhisper: document.getElementById('scene-status-whisper'),
+        sceneSvgWrap: document.getElementById('scene-svg-wrap'),
+        sealHintMessage: document.getElementById('seal-hint-message'),
+        quickSealsBar: document.getElementById('quick-seals-bar'),
+        chambersStepper: document.getElementById('chambers-stepper'),
+
+        modalEnigma: document.getElementById('modal-enigma'),
+        enigmaBox: document.getElementById('enigma-box'),
+        enigmaChamberTag: document.getElementById('enigma-chamber-tag'),
+        enigmaTopicTag: document.getElementById('enigma-topic-tag'),
+        enigmaSealTitle: document.getElementById('enigma-seal-title'),
+        enigmaId: document.getElementById('enigma-id'),
+        enigmaQuestion: document.getElementById('enigma-question'),
+        enigmaOptions: document.getElementById('enigma-options'),
+        enigmaFeedback: document.getElementById('enigma-feedback'),
+        enigmaFeedbackTitle: document.getElementById('enigma-feedback-title'),
+        enigmaFeedbackTag: document.getElementById('enigma-feedback-tag'),
+        enigmaResolution: document.getElementById('enigma-resolution'),
+        btnEnigmaContinue: document.getElementById('btn-enigma-continue'),
+
+        modalBank: document.getElementById('modal-bank'),
+        bankTabs: document.getElementById('bank-tabs'),
+        bankSearch: document.getElementById('bank-search'),
+        bankList: document.getElementById('bank-list'),
+
+        modalRestart: document.getElementById('modal-restart'),
+
+        chamberTransition: document.getElementById('chamber-transition'),
+        transitionCard: document.getElementById('transition-card'),
+        transitionRoman: document.getElementById('transition-roman'),
+        transitionTitle: document.getElementById('transition-title'),
+        transitionWhisper: document.getElementById('transition-whisper'),
+
+        vicTimeSpent: document.getElementById('vic-time-spent'),
+        vicErrors: document.getElementById('vic-errors'),
+        vicAccuracy: document.getElementById('vic-accuracy'),
+
+        defeatCode: document.getElementById('defeat-code'),
+        defeatNarrative: document.getElementById('defeat-narrative'),
+        defChamber: document.getElementById('def-chamber'),
+        defSeals: document.getElementById('def-seals'),
+        defTimeSpent: document.getElementById('def-time-spent'),
+        defAccuracy: document.getElementById('def-accuracy')
+      };
+
+      /* =======================================================================
+         7. UTILITÁRIOS DE INTERFACE E RENDERIZAÇÃO
+         ======================================================================= */
+      function formatMMSS(seconds) {
+        const s = Math.max(0, Math.floor(seconds));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      }
+
+      function showScreen(name) {
+        state.screen = name;
+        els.screenTitle.classList.toggle('hidden', name !== 'title');
+        els.screenGame.classList.toggle('hidden', name !== 'game');
+        els.screenVictory.classList.toggle('hidden', name !== 'victory');
+        els.screenDefeat.classList.toggle('hidden', name !== 'defeat');
+        els.hud.classList.toggle('hidden', name !== 'game');
+      }
+
+      function syncAudioLabels() {
+        const bgmText = audio.bgmOn ? 'MÚSICA: ON' : 'MÚSICA: OFF';
+        const sfxText = audio.sfxOn ? 'SFX: ON' : 'SFX: OFF';
+        ['btn-hud-bgm', 'btn-title-bgm'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = bgmText;
+        });
+        ['btn-hud-sfx', 'btn-title-sfx'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = sfxText;
+        });
+      }
+
+      function renderTitleTable() {
+        els.titlePhasesTbody.innerHTML = CHAMBERS.map((ch) => `
+          <tr class="hover:bg-white/[0.02] transition-colors">
+            <td class="py-2.5 px-3 sm:px-4">
+              <span class="text-ochre mr-2">${ch.roman}.</span>
+              <span class="text-bone font-narrative text-sm sm:text-base">${ch.name}</span>
+            </td>
+            <td class="py-2.5 px-3 sm:px-4 text-ash uppercase">${ch.level}</td>
+            <td class="py-2.5 px-3 sm:px-4 text-center text-bone">${ch.required}</td>
+            <td class="py-2.5 px-3 sm:px-4 text-center text-ash">10</td>
+          </tr>
+        `).join('');
+      }
+
+      function updateHUD() {
+        const ch = CHAMBERS[state.chamberIndex];
+        const chSolved = ch.seals.filter((s) => state.brokenSeals.has(s.id)).length;
+        const pct = Math.round((state.totalCorrect / TOTAL_REQUIRED) * 100);
+
+        els.hudChamberRoman.textContent = `CÂMARA ${ch.roman}`;
+        els.hudChamberName.textContent = ch.name.toUpperCase();
+        els.hudChamberSeals.textContent = `SELOS DA CÂMARA: ${chSolved}/${ch.required}`;
+        els.hudTotalSeals.textContent = `TOTAL: ${state.totalCorrect}/${TOTAL_REQUIRED}`;
+        els.hudProgressLine.style.width = `${pct}%`;
+
+        // Cronômetro e tensão final
+        els.hudTimer.textContent = formatMMSS(state.timeLeft);
+        const isCritical = state.timeLeft < 120 || state.errors >= 4;
+        els.hudTimer.classList.toggle('timer-critical', state.timeLeft < 120);
+        audio.setTension(state.screen === 'game' && isCritical);
+
+        // Barras de erro (5 traços verticais)
+        let bars = '';
+        for (let i = 0; i < MAX_ERRORS; i++) {
+          const failed = i < state.errors;
+          bars += `<span class="inline-block w-[4px] h-3.5 ${failed ? 'bg-crimson' : 'bg-[rgba(228,224,216,0.22)]'}"></span>`;
+        }
+        els.hudErrorBars.innerHTML = bars;
+        els.hudErrorsCount.textContent = `${state.errors}/${MAX_ERRORS}`;
+        els.hudErrorsCount.className = `font-tech text-xs ${state.errors >= 4 ? 'text-crimson font-semibold' : 'text-bone'}`;
+      }
+
+      function renderChamber() {
+        const ch = CHAMBERS[state.chamberIndex];
+        const solvedCount = ch.seals.filter((s) => state.brokenSeals.has(s.id)).length;
+
+        audio.setChamber(ch.id);
+
+        els.roomLevelTag.textContent = `FASE ${ch.roman} · ${ch.level.toUpperCase()}`;
+        els.roomTopicTag.textContent = ch.topic;
+        els.roomNarrative.textContent = ch.narrative;
+        els.roomProgressBig.textContent = `${solvedCount} / ${ch.required}`;
+        els.sceneDiagramCode.textContent = `PLANTA ${ch.roman} // ${ch.name.toUpperCase()}`;
+        els.sceneStatusWhisper.textContent = solvedCount < ch.required ? 'SELO ATIVO AGUARDANDO' : 'CÂMARA LIBERADA';
+        els.sealHintMessage.textContent = 'Toque no selo dourado no diagrama ou nos mecanismos abaixo.';
+
+        // Injeta o SVG da Câmara
+        els.sceneSvgWrap.innerHTML = buildChamberSVG(state.chamberIndex);
+        els.sceneSvgWrap.querySelectorAll('.svg-seal').forEach((node) => {
+          const sealId = node.getAttribute('data-seal-id');
+          node.addEventListener('click', () => handleSealSelection(sealId));
+          node.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleSealSelection(sealId);
+            }
+          });
+        });
+
+        // Botões rápidos de acesso aos selos
+        els.quickSealsBar.innerHTML = ch.seals.map((seal) => {
+          const st = getSealState(state.chamberIndex, seal.id);
+          const cls = st === 'active'
+            ? 'border-ochre bg-ochre/10 text-bone hover:bg-ochre/20 cursor-pointer'
+            : st === 'broken'
+              ? 'border-[rgba(228,224,216,0.14)] bg-[#050507] text-ash cursor-default'
+              : 'border-[rgba(228,224,216,0.08)] bg-[#050507]/60 text-ash/50 cursor-not-allowed';
+          const statusLabel = st === 'active' ? 'ATIVO' : st === 'broken' ? 'QUEBRADO ✓' : 'BLOQUEADO';
+          const statusColor = st === 'active' ? 'text-ochre' : 'text-ash';
+
+          return `
+            <button type="button" data-quick-seal="${seal.id}"
+              class="border px-3 py-2.5 text-left transition flex items-center justify-between gap-2 ${cls}">
+              <div class="min-w-0">
+                <div class="font-tech text-[10px] tracking-[0.16em] text-ash">${seal.code}</div>
+                <div class="font-narrative text-sm sm:text-base truncate">${seal.name}</div>
+              </div>
+              <span class="font-tech text-[10px] tracking-[0.14em] shrink-0 ${statusColor}">${statusLabel}</span>
+            </button>
+          `;
+        }).join('');
+
+        els.quickSealsBar.querySelectorAll('[data-quick-seal]').forEach((btn) => {
+          btn.addEventListener('click', () => handleSealSelection(btn.dataset.quickSeal));
+        });
+
+        // Stepper inferior das 5 câmaras
+        els.chambersStepper.innerHTML = CHAMBERS.map((item, idx) => {
+          const isPast = idx < state.chamberIndex;
+          const isCurrent = idx === state.chamberIndex;
+          return `
+            <div class="px-2 py-2.5 text-center ${isCurrent ? 'bg-ochre/10 border-t-2 border-t-ochre' : ''}">
+              <div class="font-title text-xs ${isCurrent ? 'text-ochre' : isPast ? 'text-bone' : 'text-ash/50'}">
+                ${isPast ? '✓ ' : ''}${item.roman}
+              </div>
+              <div class="hidden md:block font-tech text-[9px] tracking-[0.12em] text-ash uppercase truncate mt-0.5">
+                ${item.level}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        updateHUD();
+      }
+
+      /* =======================================================================
+         8. INTERAÇÃO COM OS SELOS E MODAL DE ENIGMA
+         ======================================================================= */
+      function handleSealSelection(sealId) {
+        const st = getSealState(state.chamberIndex, sealId);
+        if (st === 'broken') {
+          audio.playClick();
+          els.sealHintMessage.textContent = 'Este selo já foi desfeito.';
+          return;
+        }
+        if (st === 'locked') {
+          audio.playClick();
+          els.sealHintMessage.textContent = 'Selo bloqueado — quebre primeiro o selo dourado ativo.';
+          return;
+        }
+        audio.playClick();
+        state.activeSealId = sealId;
+        openEnigmaModal();
+      }
+
+      function openEnigmaModal() {
+        const ch = CHAMBERS[state.chamberIndex];
+        const seal = ch.seals.find((s) => s.id === state.activeSealId);
+        const q = drawUnseenQuestion(state.chamberIndex);
+        const options = fisherYates([q.correta, ...q.distratores]);
+
+        state.activeQuestion = q;
+        state.activeOptions = options;
+        state.enigmaAnswered = false;
+
+        els.enigmaChamberTag.textContent = `CÂMARA ${ch.roman} // ${ch.level.toUpperCase()}`;
+        els.enigmaTopicTag.textContent = ch.topic;
+        els.enigmaSealTitle.textContent = seal ? `${seal.code} — ${seal.name}` : ch.name;
+        els.enigmaId.textContent = `INSCRIÇÃO #${String(q.num).padStart(2, '0')}`;
+        els.enigmaQuestion.textContent = q.enunciado;
+
+        els.enigmaFeedback.classList.add('hidden');
+        els.enigmaBox.classList.remove('anim-tremor');
+
+        els.enigmaOptions.innerHTML = options.map((opt, idx) => `
+          <button type="button" data-opt-index="${idx}" data-opt-val="${opt}"
+            class="enigma-opt border border-[rgba(228,224,216,0.22)] bg-[#050507] hover:border-ochre hover:bg-ochre/10 px-4 py-3.5 text-left transition flex items-center gap-3.5 cursor-pointer group">
+            <span class="font-tech text-xs text-ochre border border-ochre/40 w-6 h-6 flex items-center justify-center shrink-0">
+              ${idx + 1}
+            </span>
+            <span class="font-tech text-base sm:text-lg text-bone tracking-wider">${opt}</span>
+          </button>
+        `).join('');
+
+        els.enigmaOptions.querySelectorAll('.enigma-opt').forEach((btn) => {
+          btn.addEventListener('click', () => submitAnswer(btn.dataset.optVal, btn));
+        });
+
+        els.modalEnigma.classList.remove('hidden');
+      }
+
+      function submitAnswer(chosenValue, chosenBtn) {
+        if (state.enigmaAnswered) return;
+        state.enigmaAnswered = true;
+        state.totalAttempts++;
+
+        const q = state.activeQuestion;
+        const isCorrect = chosenValue === q.correta;
+
+        // Trava e estiliza todas as alternativas
+        els.enigmaOptions.querySelectorAll('.enigma-opt').forEach((btn) => {
+          btn.disabled = true;
+          btn.classList.remove('hover:border-ochre', 'hover:bg-ochre/10', 'cursor-pointer');
+          const v = btn.dataset.optVal;
+          if (v === q.correta) {
+            btn.classList.add('!border-ochre', '!bg-ochre/15');
+          } else if (btn === chosenBtn && !isCorrect) {
+            btn.classList.add('!border-crimson', '!bg-crimson/20');
+          } else {
+            btn.classList.add('opacity-40');
+          }
+        });
+
+        if (isCorrect) {
+          audio.playCorrect();
+          state.brokenSeals.add(state.activeSealId);
+          state.totalCorrect++;
+          updateHUD();
+
+          const ch = CHAMBERS[state.chamberIndex];
+          const chamberCleared = ch.seals.every((s) => state.brokenSeals.has(s.id));
+
+          els.enigmaFeedback.className = 'mt-6 p-4 sm:p-5 border border-ochre/70 bg-ochre/[0.06]';
+          els.enigmaFeedbackTitle.textContent = 'SELO QUEBRADO';
+          els.enigmaFeedbackTitle.className = 'font-title text-xs sm:text-sm tracking-[0.2em] text-ochre';
+          els.enigmaFeedbackTag.textContent = `ACERTO ${state.totalCorrect}/${TOTAL_REQUIRED}`;
+          els.enigmaFeedbackTag.className = 'font-tech text-[10px] uppercase tracking-[0.18em] text-bone';
+          els.enigmaResolution.textContent = q.resolucao;
+
+          els.btnEnigmaContinue.className = 'btn-ochre px-6 py-2.5 text-xs';
+          els.btnEnigmaContinue.textContent = chamberCleared
+            ? (state.chamberIndex === CHAMBERS.length - 1 ? 'ABRIR O ARQUIVO NULO' : 'AVANÇAR PARA PRÓXIMA CÂMARA')
+            : 'RETORNAR À CÂMARA';
+
+          els.btnEnigmaContinue.onclick = () => {
+            audio.playClick();
+            els.modalEnigma.classList.add('hidden');
+            renderChamber();
+            if (chamberCleared) {
+              if (state.chamberIndex === CHAMBERS.length - 1) {
+                finishVictory();
+              } else {
+                transitionToNextChamber();
+              }
+            }
+          };
+
+          els.enigmaFeedback.classList.remove('hidden');
+        } else {
+          // ERRO: NÃO perde acertos anteriores
+          state.errors++;
+          updateHUD();
+
+          els.enigmaBox.classList.remove('anim-tremor');
+          void els.enigmaBox.offsetWidth;
+          els.enigmaBox.classList.add('anim-tremor');
+
+          // Verifica derrota imediata no 5º erro
+          if (state.errors >= MAX_ERRORS) {
+            stopTimer();
+            audio.playDefeat();
+            setTimeout(() => {
+              els.modalEnigma.classList.add('hidden');
+              finishDefeat('errors');
+            }, 520);
+            return;
+          }
+
+          audio.playWrong();
+          els.enigmaFeedback.className = 'mt-6 p-4 sm:p-5 border border-crimson/80 bg-crimson/[0.1]';
+          els.enigmaFeedbackTitle.textContent = 'RUPTURA DETECTADA';
+          els.enigmaFeedbackTitle.className = 'font-title text-xs sm:text-sm tracking-[0.2em] text-crimson';
+          els.enigmaFeedbackTag.textContent = `RESPOSTA: ${q.correta} · ERRO ${state.errors}/${MAX_ERRORS}`;
+          els.enigmaFeedbackTag.className = 'font-tech text-[10px] uppercase tracking-[0.18em] text-bone';
+          els.enigmaResolution.textContent = q.resolucao;
+
+          els.btnEnigmaContinue.className = 'btn-crimson px-6 py-2.5 text-xs';
+          els.btnEnigmaContinue.textContent = 'NOVO ENIGMA NESTA CÂMARA';
+          els.btnEnigmaContinue.onclick = () => {
+            audio.playClick();
+            openEnigmaModal();
+          };
+
+          els.enigmaFeedback.classList.remove('hidden');
+        }
+      }
+
+      /* =======================================================================
+         9. TRANSIÇÃO DE MONÓLITO, CRONÔMETRO, VITÓRIA E DERROTA
+         ======================================================================= */
+      function transitionToNextChamber() {
+        const currentCh = CHAMBERS[state.chamberIndex];
+        const nextIdx = state.chamberIndex + 1;
+        const nextCh = CHAMBERS[nextIdx];
+
+        audio.playTransition();
+        els.transitionRoman.textContent = `CÂMARA ${currentCh.roman} TRANSPOSTA // DESCENDO À CÂMARA ${nextCh.roman}`;
+        els.transitionTitle.textContent = nextCh.name.toUpperCase();
+        els.transitionWhisper.textContent = nextCh.whisper;
+
+        els.chamberTransition.classList.add('active');
+        requestAnimationFrame(() => {
+          els.chamberTransition.classList.add('shut');
+        });
+
+        setTimeout(() => {
+          els.transitionCard.style.opacity = '1';
+        }, 450);
+
+        setTimeout(() => {
+          state.chamberIndex = nextIdx;
+          renderChamber();
+        }, 1050);
+
+        setTimeout(() => {
+          els.transitionCard.style.opacity = '0';
+          els.chamberTransition.classList.remove('shut');
+        }, 2050);
+
+        setTimeout(() => {
+          els.chamberTransition.classList.remove('active');
+        }, 2800);
+      }
+
+      function startTimer() {
+        stopTimer();
+        state.timerHandle = setInterval(() => {
+          state.timeLeft--;
+          updateHUD();
+          if (state.timeLeft <= 0) {
+            stopTimer();
+            els.modalEnigma.classList.add('hidden');
+            els.modalRestart.classList.add('hidden');
+            finishDefeat('timeout');
+          }
+        }, 1000);
+      }
+
+      function stopTimer() {
+        if (state.timerHandle) {
+          clearInterval(state.timerHandle);
+          state.timerHandle = null;
+        }
+      }
+
+      function startNewGame() {
+        audio.ensureContext();
+        audio.playTransition();
+        if (audio.bgmOn && !audio.bgmActive) {
+          audio.startBGM();
+        }
+        audio.setTension(false);
+
+        state.chamberIndex = 0;
+        state.totalCorrect = 0;
+        state.totalAttempts = 0;
+        state.errors = 0;
+        state.timeLeft = INITIAL_SECONDS;
+        state.brokenSeals = new Set();
+        state.activeSealId = null;
+        state.activeQuestion = null;
+        state.enigmaAnswered = false;
+
+        buildDecks();
+        els.modalEnigma.classList.add('hidden');
+        els.modalRestart.classList.add('hidden');
+        els.modalBank.classList.add('hidden');
+
+        showScreen('game');
+        renderChamber();
+        startTimer();
+      }
+
+      function finishVictory() {
+        stopTimer();
+        audio.setTension(false);
+        audio.playVictory();
+
+        const spent = INITIAL_SECONDS - state.timeLeft;
+        const acc = state.totalAttempts > 0 ? Math.round((state.totalCorrect / state.totalAttempts) * 100) : 100;
+
+        els.vicTimeSpent.textContent = formatMMSS(spent);
+        els.vicErrors.textContent = `${state.errors} / ${MAX_ERRORS}`;
+        els.vicAccuracy.textContent = `${acc}%`;
+
+        showScreen('victory');
+      }
+
+      function finishDefeat(reason) {
+        stopTimer();
+        audio.setTension(false);
+        audio.playDefeat();
+
+        const ch = CHAMBERS[state.chamberIndex];
+        const spent = INITIAL_SECONDS - state.timeLeft;
+        const acc = state.totalAttempts > 0 ? Math.round((state.totalCorrect / state.totalAttempts) * 100) : 0;
+
+        if (reason === 'timeout') {
+          els.defeatCode.textContent = 'TEMPO EXTINTO (00:00) // O ARQUIVO SE FECHA';
+          els.defeatNarrative.textContent = '"O último segundo dissolveu-se no vazio. As cinco câmaras permanecem invioladas na escuridão."';
+        } else {
+          els.defeatCode.textContent = 'CINCO RUPTURAS ATINGIDAS // CONTENÇÃO PERPÉTUA';
+          els.defeatNarrative.textContent = '"Cinco erros despertaram os ferrolhos definitivos. O Arquivo Nulo conserva seus segredos por mais um ciclo."';
+        }
+
+        els.defChamber.textContent = `${ch.roman} / V`;
+        els.defSeals.textContent = `${state.totalCorrect} / ${TOTAL_REQUIRED}`;
+        els.defTimeSpent.textContent = formatMMSS(spent);
+        els.defAccuracy.textContent = `${acc}%`;
+
+        showScreen('defeat');
+      }
+
+      /* =======================================================================
+         10. MODAL DO BANCO DE QUESTÕES (50) & EXPORTAÇÃO MARKDOWN
+         ======================================================================= */
+      function renderBankTabs() {
+        const tabs = [
+          { key: 'all', label: 'TODAS (50)' },
+          ...CHAMBERS.map((ch) => ({ key: String(ch.id), label: `CÂMARA ${ch.roman}` }))
+        ];
+
+        els.bankTabs.innerHTML = tabs.map((t) => {
+          const active = state.bankFilter === t.key;
+          return `
+            <button type="button" data-bank-filter="${t.key}"
+              class="px-3 py-1.5 font-tech text-[11px] tracking-[0.14em] border transition cursor-pointer ${
+                active
+                  ? 'border-ochre bg-ochre text-obsidian font-semibold'
+                  : 'border-[rgba(228,224,216,0.16)] bg-[#050507] text-ash hover:text-bone'
+              }">
+              ${t.label}
+            </button>
+          `;
+        }).join('');
+
+        els.bankTabs.querySelectorAll('[data-bank-filter]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            audio.playClick();
+            state.bankFilter = btn.dataset.bankFilter;
+            renderBankTabs();
+            renderBankList();
+          });
+        });
+      }
+
+      function renderBankList() {
+        const qStr = state.bankQuery.trim().toLowerCase();
+        let html = '';
+        let count = 0;
+
+        CHAMBERS.forEach((ch) => {
+          if (state.bankFilter !== 'all' && state.bankFilter !== String(ch.id)) return;
+
+          ch.questions.forEach((q) => {
+            const hay = `${q.num} ${q.enunciado} ${q.correta} ${q.resolucao} ${ch.name} ${ch.topic} ${ch.level}`.toLowerCase();
+            if (qStr && !hay.includes(qStr)) return;
+            count++;
+
+            html += `
+              <article class="border border-[rgba(228,224,216,0.14)] bg-[#050507]/80 p-4 sm:p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[rgba(228,224,216,0.1)]">
+                  <div class="flex flex-wrap items-center gap-2 font-tech text-[10px] tracking-[0.18em] uppercase">
+                    <span class="text-ochre">QUESTÃO ${String(q.num).padStart(2, '0')}</span>
+                    <span class="text-ash">|</span>
+                    <span class="text-ash">CÂMARA ${ch.roman} (${ch.level})</span>
+                    <span class="text-ash hidden sm:inline">· ${ch.topic}</span>
+                  </div>
+                  <span class="font-tech text-xs border border-ochre/60 bg-ochre/10 text-ochre px-2.5 py-0.5">
+                    RESP: ${q.correta}
+                  </span>
+                </div>
+                <p class="font-narrative text-lg sm:text-xl text-bone leading-relaxed">${q.enunciado}</p>
+                <div class="border-l-2 border-ochre/60 pl-3.5 py-1 bg-[#0b0b0f]/70">
+                  <span class="font-tech text-[10px] tracking-[0.18em] text-ash uppercase block mb-0.5">RESOLUÇÃO:</span>
+                  <p class="font-narrative text-base text-bone/85 leading-relaxed">${q.resolucao}</p>
+                </div>
+              </article>
+            `;
+          });
+        });
+
+        if (count === 0) {
+          html = `<div class="py-14 text-center font-tech text-xs tracking-[0.2em] text-ash uppercase">NENHUM REGISTRO ENCONTRADO.</div>`;
+        }
+        els.bankList.innerHTML = html;
+      }
+
+      function openBankModal() {
+        audio.playClick();
+        renderBankTabs();
+        renderBankList();
+        els.modalBank.classList.remove('hidden');
+      }
+
+      function exportBankMarkdown() {
+        audio.playClick();
+        let md = `# O ARQUIVO NULO — Banco de Questões e Resoluções\n\n`;
+        md += `**Escape Room de Análise Combinatória (Ensino Médio e 1º Semestre de Graduação)**  \n`;
+        md += `Total: 50 questões verificadas distribuídas em 5 câmaras (1 + 2 + 2 + 3 + 4 = 12 acertos obrigatórios).\n\n---\n\n`;
+
+        CHAMBERS.forEach((ch) => {
+          md += `## Fase ${ch.id} — Câmara ${ch.roman}: ${ch.name} (${ch.level})\n`;
+          md += `**Conteúdo:** ${ch.topic} | **Acertos necessários:** ${ch.required}\n\n`;
+
+          ch.questions.forEach((q) => {
+            const allOpts = [q.correta, ...q.distratores];
+            md += `### Questão ${q.num}\n`;
+            md += `${q.enunciado}\n\n`;
+            md += `- **Alternativas (exibidas embaralhadas no jogo):** ${allOpts.join(' | ')}\n`;
+            md += `- **Resposta Correta:** \`${q.correta}\`\n`;
+            md += `- **Resolução:** ${q.resolucao}\n\n`;
+          });
+          md += `---\n\n`;
+        });
+
+        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'o_arquivo_nulo_banco_questoes.md';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      /* =======================================================================
+         11. EVENTOS E INICIALIZAÇÃO
+         ======================================================================= */
+      document.getElementById('btn-start-game').addEventListener('click', startNewGame);
+      document.getElementById('btn-open-bank-title').addEventListener('click', openBankModal);
+      document.getElementById('btn-hud-bank').addEventListener('click', openBankModal);
+      document.getElementById('btn-victory-bank').addEventListener('click', openBankModal);
+      document.getElementById('btn-defeat-bank').addEventListener('click', openBankModal);
+
+      document.getElementById('btn-victory-restart').addEventListener('click', startNewGame);
+      document.getElementById('btn-defeat-restart').addEventListener('click', startNewGame);
+
+      // Botões de áudio
+      ['btn-hud-bgm', 'btn-title-bgm'].forEach((id) => {
+        document.getElementById(id).addEventListener('click', () => {
+          audio.ensureContext();
+          audio.toggleBGM();
+          syncAudioLabels();
+        });
+      });
+      ['btn-hud-sfx', 'btn-title-sfx'].forEach((id) => {
+        document.getElementById(id).addEventListener('click', () => {
+          audio.ensureContext();
+          audio.toggleSFX();
+          syncAudioLabels();
+        });
+      });
+
+      // Modal Enigma
+      document.getElementById('btn-close-enigma').addEventListener('click', () => {
+        audio.playClick();
+        els.modalEnigma.classList.add('hidden');
+      });
+
+      // Modal Banco
+      document.getElementById('btn-close-bank').addEventListener('click', () => {
+        audio.playClick();
+        els.modalBank.classList.add('hidden');
+      });
+      document.getElementById('btn-export-md').addEventListener('click', exportBankMarkdown);
+      els.bankSearch.addEventListener('input', (e) => {
+        state.bankQuery = e.target.value;
+        renderBankList();
+      });
+
+      // Modal Reiniciar / Menu
+      document.getElementById('btn-hud-restart').addEventListener('click', () => {
+        audio.playClick();
+        els.modalRestart.classList.remove('hidden');
+      });
+      document.getElementById('btn-cancel-restart').addEventListener('click', () => {
+        audio.playClick();
+        els.modalRestart.classList.add('hidden');
+      });
+      document.getElementById('btn-confirm-restart').addEventListener('click', startNewGame);
+      document.getElementById('btn-restart-bank').addEventListener('click', () => {
+        els.modalRestart.classList.add('hidden');
+        openBankModal();
+      });
+      document.getElementById('btn-restart-title').addEventListener('click', () => {
+        audio.playClick();
+        stopTimer();
+        audio.setTension(false);
+        els.modalRestart.classList.add('hidden');
+        els.modalEnigma.classList.add('hidden');
+        showScreen('title');
+      });
+
+      // Atalhos de Teclado: 1–4 para alternativas, Enter para continuar, Esc para fechar modais
+      window.addEventListener('keydown', (e) => {
+        if (!els.modalBank.classList.contains('hidden')) {
+          if (e.key === 'Escape') els.modalBank.classList.add('hidden');
+          return;
+        }
+        if (!els.modalRestart.classList.contains('hidden')) {
+          if (e.key === 'Escape') els.modalRestart.classList.add('hidden');
+          return;
+        }
+        if (!els.modalEnigma.classList.contains('hidden')) {
+          if (e.key === 'Escape' && !state.enigmaAnswered) {
+            els.modalEnigma.classList.add('hidden');
+          } else if (!state.enigmaAnswered && ['1', '2', '3', '4'].includes(e.key)) {
+            const idx = Number(e.key) - 1;
+            const btn = els.enigmaOptions.querySelector(`[data-opt-index="${idx}"]`);
+            if (btn) btn.click();
+          } else if (state.enigmaAnswered && e.key === 'Enter' && !els.enigmaFeedback.classList.contains('hidden')) {
+            els.btnEnigmaContinue.click();
+          }
+        }
+      });
+
+      window.addEventListener('resize', resizeFormulasCanvas);
+
+      window.onload = function () {
+        renderTitleTable();
+        syncAudioLabels();
+        resizeFormulasCanvas();
+        renderFormulasLoop();
+      };
+    })();
+  </script>
+</body>
+</html>
