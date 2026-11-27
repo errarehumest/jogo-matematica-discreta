@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Apresentação — O Arquivo Nulo</title>
+<style>
+@page { size: 1280px 720px; margin: 0; }
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-sizing: border-box; }
+body { margin: 0; background: #050507; }
+.slide { width: 1280px; height: 720px; padding: 56px 72px; background: radial-gradient(ellipse at top, #16151b 0%, #050507 70%);
+  color: #e4e0d8; font-family: 'Segoe UI', Arial, sans-serif; font-size: 25px; line-height: 1.45; position: relative; overflow: hidden;
+  break-after: page; border: 1px solid #222; }
+.slide::after { content: ''; position: absolute; inset: 22px; border: 1px solid rgba(201,162,74,.35); pointer-events: none; }
+h2 { font-family: Georgia, 'Times New Roman', serif; color: #c9a24a; font-size: 42px; letter-spacing: 2px; margin: 0 0 26px; text-transform: uppercase; }
+.cover { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.title { font-family: Georgia, serif; font-size: 92px; letter-spacing: 8px; margin: 10px 0; color: #f1ede4; }
+.subtitle { font-size: 30px; color: #c9a24a; letter-spacing: 3px; text-transform: uppercase; }
+.kicker { font-family: Consolas, monospace; font-size: 18px; letter-spacing: 4px; color: #9a958c; }
+.quote { font-family: Georgia, serif; font-style: italic; color: #b9b4aa; max-width: 900px; font-size: 24px; }
+.links { font-family: Consolas, monospace; font-size: 19px; color: #c9a24a; margin-top: 18px; }
+.links.big { font-size: 28px; }
+ul { margin: 0; padding-left: 28px; } li { margin-bottom: 14px; } b { color: #f1ede4; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 30px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; }
+.grid2.l div { font-size: 23px; }
+.card { border: 1px solid rgba(201,162,74,.45); background: rgba(255,255,255,.03); padding: 16px; text-align: center; font-size: 20px; color: #b9b4aa; }
+.card.f { text-align: left; font-size: 20px; padding: 10px 16px; }
+.big { font-family: Georgia, serif; font-size: 52px; color: #c9a24a; }
+code { font-family: Consolas, monospace; color: #c9a24a; font-size: 21px; }
+table { border-collapse: collapse; width: 100%; font-size: 19px; }
+th, td { border: 1px solid rgba(228,224,216,.2); padding: 9px 12px; text-align: left; }
+th { color: #c9a24a; font-family: Consolas, monospace; letter-spacing: 2px; }
+td.rom { font-family: Georgia, serif; color: #c9a24a; font-size: 24px; } td.c { text-align: center; }
+.note { color: #9a958c; font-size: 20px; }
+.enun { font-family: Georgia, serif; font-size: 30px; }
+.opts { display: flex; gap: 16px; margin: 22px 0; }
+.opt { border: 1px solid rgba(228,224,216,.3); padding: 10px 26px; font-family: Consolas, monospace; }
+.opt.ok { border-color: #c9a24a; background: rgba(201,162,74,.18); color: #f1ede4; font-weight: 700; }
+.res { border-left: 4px solid #c9a24a; background: rgba(255,255,255,.04); padding: 14px 18px; font-size: 23px; }
+.shots { display: flex; gap: 18px; } figure { margin: 0; flex: 1; }
+img { width: 100%; border: 1px solid rgba(201,162,74,.5); display: block; }
+figcaption { text-align: center; font-size: 18px; color: #9a958c; margin-top: 8px; font-family: Consolas, monospace; }
+</style></head><body><section class='slide cover'><div class='kicker'>MATEMÁTICA DISCRETA — ANÁLISE COMBINATÓRIA</div><h1 class='title'>O ARQUIVO NULO</h1>
+<div class='subtitle'>Escape Room de Análise Combinatória</div>
+<p class='quote'>“Sob cinco câmaras de pedra e silêncio jaz o Arquivo Nulo. Nenhum muro cede à força; apenas a contagem exata das possibilidades desfaz seus doze selos.”</p>
+<div class='links'>Jogar: https://errarehumest.github.io/jogo-matematica-discreta/<br>Código: https://github.com/errarehumest/jogo-matematica-discreta</div></section><section class='slide '><h2>Proposta</h2><ul>
+<li>Jogo digital educativo no estilo <b>escape room</b> para praticar <b>Análise Combinatória</b>.</li>
+<li>O jogador atravessa <b>5 câmaras</b> de dificuldade crescente resolvendo enigmas de contagem.</li>
+<li>Cada acerto quebra um <b>selo</b>; é preciso quebrar <b>12 selos</b> para abrir o Arquivo.</li>
+<li>Toda questão mostra a <b>resolução passo a passo</b> logo após a resposta — o erro também ensina.</li>
+<li>Roda direto no navegador (PC ou celular), sem instalação.</li></ul></section><section class='slide '><h2>Como jogar</h2><div class='grid4'>
+<div class='card'><div class='big'>12</div>selos a quebrar<br>(acertos necessários)</div>
+<div class='card'><div class='big'>15:00</div>minutos de prazo<br>total</div>
+<div class='card'><div class='big'>5</div>erros no máximo<br>(rupturas)</div>
+<div class='card'><div class='big'>4</div>alternativas<br>por enigma</div></div>
+<ul><li>Clique em um selo dourado na planta da câmara para abrir o enigma.</li>
+<li>Escolha a alternativa (mouse ou teclas <b>1–4</b>); <b>Enter</b> prossegue, <b>Esc</b> fecha janelas.</li>
+<li>Vitória: 12 selos antes do tempo acabar. Derrota: tempo esgotado ou 5 erros.</li></ul></section><section class='slide '><h2>As 5 câmaras</h2><table><tr><th>#</th><th>Câmara</th><th>Nível</th><th>Conteúdo</th><th>Selos</th></tr><tr><td class='rom'>I</td><td>O Pórtico de Ferro</td><td>Fácil</td><td>PFC e Permutação Simples</td><td class='c'>1</td></tr><tr><td class='rom'>II</td><td>A Galeria dos Espelhos</td><td>Básico</td><td>Permutação com Repetição, Arranjo e Combinação Simples</td><td class='c'>2</td></tr><tr><td class='rom'>III</td><td>O Labirinto de Pedra</td><td>Intermediário</td><td>Restrições em Permutações, Algarismos e Combinações Compostas</td><td class='c'>2</td></tr><tr><td class='rom'>IV</td><td>O Pêndulo do Abismo</td><td>Avançado</td><td>Complementar, Separação, Geometria Combinatória e Integração</td><td class='c'>3</td></tr><tr><td class='rom'>V</td><td>O Núcleo do Arquivo</td><td>Difícil</td><td>Permutação Circular, Separação, Combinação Completa e Inclusão-Exclusão</td><td class='c'>4</td></tr></table>
+<p class='note'>10 questões por câmara (50 no total), sorteadas e embaralhadas a cada partida.</p></section><section class='slide '><h2>Conteúdos de Matemática Discreta</h2><div class='grid2'>
+<div class='card f'>Princípio Fundamental da Contagem<br><code>n₁ × n₂ × … × nₖ</code></div>
+<div class='card f'>Permutação simples<br><code>Pₙ = n!</code></div>
+<div class='card f'>Permutação com repetição<br><code>n! / (a! b! …)</code></div>
+<div class='card f'>Arranjo simples<br><code>A(n,p) = n! / (n−p)!</code></div>
+<div class='card f'>Combinação simples<br><code>C(n,k) = n! / [k!(n−k)!]</code></div>
+<div class='card f'>Permutação circular<br><code>PCₙ = (n−1)!</code></div>
+<div class='card f'>Combinação completa<br><code>CR(n,p) = C(n+p−1, p)</code></div>
+<div class='card f'>Inclusão–Exclusão<br><code>|A ∪ B| = |A| + |B| − |A ∩ B|</code></div></div></section><section class='slide '><h2>Exemplo de enigma — Câmara I (Fácil)</h2><p class='enun'>Um cadeado possui 3 discos independentes: o primeiro com 4 símbolos, o segundo com 3 e o terceiro com 5. Quantas senhas distintas podem ser formadas?</p><div class='opts'><span class='opt'>A) 12</span><span class='opt'>B) 36</span><span class='opt ok'>C) 60</span><span class='opt'>D) 120</span></div><div class='res'><b>Resolução:</b> Pelo Princípio Fundamental da Contagem (PFC), multiplicam-se as escolhas independentes: 4 × 3 × 5 = 60.</div></section><section class='slide '><h2>Exemplo de enigma — Câmara V (Difícil)</h2><p class='enun'>Em uma grade, quantos caminhos mínimos vão de (0,0) até (4,4) SEM passar pelo ponto bloqueado (2,2)?</p><div class='opts'><span class='opt'>A) 28</span><span class='opt ok'>B) 34</span><span class='opt'>C) 36</span><span class='opt'>D) 42</span></div><div class='res'><b>Resolução:</b> Total de (0,0) a (4,4): 8!/(4!4!) = 70. Passando por (2,2): [4!/(2!2!)] × [4!/(2!2!)] = 6 × 6 = 36. Válidos: 70 − 36 = 34.</div></section><section class='slide '><h2>Telas do jogo</h2><div class='shots'><figure><img src='tela-inicial.png'><figcaption>Tela inicial</figcaption></figure>
+<figure><img src='tela-camara.png'><figcaption>Planta da câmara e selos</figcaption></figure>
+<figure><img src='tela-enigma.png'><figcaption>Enigma com 4 alternativas</figcaption></figure></div></section><section class='slide '><h2>Recursos do jogo</h2><div class='grid2 l'>
+<div>✦ Resolução verificada após cada resposta</div><div>✦ Banco com as 50 questões, busca e exportação em Markdown</div>
+<div>✦ HUD com selos, erros e cronômetro</div><div>✦ Questões e alternativas embaralhadas a cada partida</div>
+<div>✦ Música e efeitos sonoros gerados (Web Audio)</div><div>✦ Fundo animado com fórmulas combinatórias (Canvas)</div>
+<div>✦ Atalhos de teclado e layout responsivo</div><div>✦ Tela final com tempo gasto, erros e precisão</div></div></section><section class='slide '><h2>Tecnologias</h2><ul>
+<li><b>HTML5 + JavaScript puro</b> — todo o jogo em um único arquivo <code>index.html</code>.</li>
+<li><b>Tailwind CSS</b> (CDN) para o visual e <b>Google Fonts</b> para a tipografia.</li>
+<li><b>Canvas 2D</b> para o fundo animado e <b>Web Audio API</b> para sons.</li>
+<li><b>Git + GitHub</b> para versionamento e <b>GitHub Pages</b> para hospedagem gratuita.</li></ul>
+<div class='links'>Jogar: https://errarehumest.github.io/jogo-matematica-discreta/<br>Código: https://github.com/errarehumest/jogo-matematica-discreta</div></section><section class='slide cover'><h1 class='title' style='font-size:64px'>Demonstração</h1><div class='subtitle'>Acesse e jogue agora</div>
+<div class='links big'>https://errarehumest.github.io/jogo-matematica-discreta/</div><p class='quote'>“Cada permutação, arranjo e restrição encontrou seu lugar exato.”</p><div class='kicker'>Obrigado!</div></section></body></html>
